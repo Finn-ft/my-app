@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>数据分析工具</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"
+  integrity="sha384-o5uz97et3bErHvpKfD4Jz4n0JfhJDJWABFuF4NP+iEEDxE1VwMWJ19QGR0lqFZnr6"
+  crossorigin="anonymous">
+// ── 数据筛选 ──
+var _filterConds=[];
+function showFilterPanel(){
+  if(!g.sid){alert('请先上传数据');return}
+  var h='<h3 style="margin-bottom:10px">数据筛选</h3>';
+  h+='<div id="filterConds"></div>';
+  h+='<button class="btn-sm" onclick="addFilterCondition()">+ 添加条件</button> ';
+  h+='<button class="btn-sm" onclick="execFilter()" style="background:var(--er)">执行筛选</button> ';
+  h+='<button class="btn-sm" onclick="resetFilter()" style="background:var(--mu)">重置</button>';
+  h+='<div id="filterResult" style="margin-top:8px;font-size:11px;color:var(--sub)"></div>';
+  $('rs').innerHTML='<div class="rb">'+h+'</div>';show($('es'),false);_filterConds=[];
+}
+function addFilterCondition(){
+  var an=g.fields.map(function(f){return f.name});
+  var opts='';an.forEach(function(n){opts+='<option value="'+esc(n)+'">'+esc(n)+'</option>'});
+  _filterConds.push({col:an[0]||'',op:'==',val:''});
+  renderFilterConds();
+}
+function renderFilterConds(){
+  var h='';
+  _filterConds.forEach(function(c,i){
+    h+='<div style="display:flex;gap:4px;margin-bottom:3px;align-items:center">';
+    h+='<select onchange="_filterConds['+i+'].col=this.value" style="flex:1;font-size:11px"><option value="'+esc(c.col)+'">'+esc(c.col)+'</option></select>';
+    h+='<select onchange="_filterConds['+i+'].op=this.value" style="width:80px;font-size:11px"><option value="==">=</option><option value="!=">!=</option><option value=">">></option><option value="<"><</option><option value="contains">包含</option><option value="is_null">为空</option><option value="between">介于</option></select>';
+    h+='<input onchange="_filterConds['+i+'].val=this.value" value="'+esc(c.val||'')+'" placeholder="值" style="width:80px;font-size:11px">';
+    h+='<span onclick="_filterConds.splice('+i+',1);renderFilterConds()" style="cursor:pointer;color:var(--er)">x</span>';
+    h+='</div>';
+  });
+  $('filterConds').innerHTML=h||'<div style="color:var(--mu);font-size:11px">暂无条件</div>';
+}
+function execFilter(){
+  if(!_filterConds.length){alert('请添加筛选条件');return}
+  fetch('/api/data/filter',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({sessionId:g.sid,conditions:_filterConds,keepMode:'filter'})
+  }).then(function(r){return r.json()}).then(function(d){
+    if(!d.success){alert(d.error);return}
+    g.fields=d.fields;renderFields(d.fields);
+    $('finfo').textContent=g.fname+' | '+d.rowCount.toLocaleString()+'行 x '+d.colCount+'列 | 已移除'+d.removedRows+'行';
+    refreshDerivedColumns();
+    $('filterResult').innerHTML='<span style="color:var(--ok)">已移除 '+d.removedRows+' 行，剩余 '+d.rowCount+' 行</span>';
+  });
+}
+function resetFilter(){
+  if(!confirm('重新上传数据以恢复原始数据？'))return;
+  $('rs').innerHTML='';show($('es'),true);
+}
+// ── 标准化/归一化 ──
+function execStandardize(){
+  if(!g.sid){alert('请先上传数据');return}
+  var nn=nf().map(function(f){return f.name});
+  if(!nn.length){alert('无可用数值列');return}
+  var cols=prompt('选择要标准化的列（逗号分隔）:\n'+nn.join(', '));
+  if(!cols)return;
+  var colList=cols.split(',').map(function(s){return s.trim()}).filter(function(s){return nn.indexOf(s)>=0});
+  if(!colList.length){alert('未识别有效列名');return}
+  var method=confirm('选择方法:\n[确定] = Z-score标准化\n[取消] = Min-Max归一化(0~1)')?'zscore':'minmax';
+  fetch('/api/columns/standardize',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({sessionId:g.sid,columns:colList,method:method})
+  }).then(function(r){return r.json()}).then(function(d){
+    if(!d.success){alert(d.error);return}
+    g.fields=d.fields;renderFields(d.fields);
+    refreshDerivedColumns();
+    alert('已生成 '+d.newColumns.length+' 个标准化列: '+d.newColumns.join(', '));
+  });
+}
+
+</script>
+<style>
+:root{--bg:#f5f6fa;--card:#fff;--bd:#e2e5ef;--tx:#2c3e50;--sub:#6b7280;--mu:#9ca3af;
+  --pr:#4f6ef7;--pl:#eef1fe;--er:#e74c3c;--wn:#f59e0b;--ok:#10b981;--r:8px;--sh:0 1px 3px rgba(0,0,0,.05)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx);height:100vh;overflow:hidden}
+.hd{height:44px;background:var(--card);border-bottom:1px solid var(--bd);display:flex;align-items:center;padding:0 16px;gap:10px;flex-shrink:0}
+.hd .lo{font-size:16px;font-weight:700;color:var(--pr)}.hd .lo i{font-style:normal;margin-right:4px}
+.hd .hd-act{font-size:11px;margin-left:auto;display:flex;gap:6px;align-items:center}
+.hd .hd-act button{font-size:11px;padding:3px 10px;border-radius:4px;border:1px solid var(--bd);background:var(--card);color:var(--sub);cursor:pointer}
+.hd .hd-act button:hover{background:var(--pl);border-color:var(--pr);color:var(--pr)}
+.main{display:grid;grid-template-columns:268px 1fr 292px;height:calc(100vh - 44px)}
+.pn{background:var(--card);overflow-y:auto;overflow-x:hidden}
+.pn-l{border-right:1px solid var(--bd)} .pn-r{border-left:1px solid var(--bd)}
+.pn-c{background:var(--bg);overflow-y:auto;padding:20px}
+.st{font-size:12px;font-weight:600;color:var(--sub);padding:11px 14px 7px;display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none;transition:background .12s}
+.st:hover{background:#fafbfc}
+.st .st-arw{font-size:10px;transition:transform .2s;color:var(--mu);width:12px;text-align:center;flex-shrink:0}
+.st.collapsed .st-arw{transform:rotate(-90deg)}
+.st .st-act{margin-left:auto;font-weight:400;font-size:11px;display:flex;gap:4px}
+.sec-body{overflow:hidden;transition:max-height .25s ease,opacity .2s;max-height:2000px;opacity:1}
+.sec-body.collapsed{max-height:0;opacity:0}
+.up{margin:0 12px 10px;border:2px dashed var(--bd);border-radius:var(--r);padding:18px 12px;text-align:center;cursor:pointer;position:relative;overflow:hidden}
+.up:hover{border-color:var(--pr);background:var(--pl)} .up input{position:absolute;top:0;left:0;width:100%;height:100%;opacity:0;cursor:pointer;z-index:2}
+.up .ic{font-size:24px;margin-bottom:4px} .up .hi{font-size:12px;color:var(--sub)} .up .hi span{color:var(--pr);font-weight:600}
+.fi{display:flex;align-items:center;gap:5px;padding:4px 12px;font-size:12px}
+.fi .dt{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.fi .dt.nu{background:var(--pr)} .fi .dt.ca{background:var(--wn)} .fi .dt.dt2{background:var(--ok)} .fi .dt.dr{background:var(--ok)}
+.pvw{margin:6px 12px 10px;max-height:180px;overflow:auto;border:1px solid var(--bd);border-radius:6px}
+.pvw table{width:100%;font-size:10px;border-collapse:collapse;border-top:1.5px solid #333;border-bottom:1.5px solid #333}
+.pvw th{padding:5px 8px;font-weight:600;border-bottom:1px solid #333;white-space:nowrap;position:sticky;top:0;background:#f9fafb}
+.pvw td{padding:3px 8px;white-space:nowrap;max-width:120px;overflow:hidden;text-overflow:ellipsis}.pvw td.num{text-align:right}
+.pvw tbody tr:nth-child(even){background:#fafbfc}
+.finfo{margin:0 12px 8px;font-size:11px;color:var(--sub);display:none;padding:6px 10px;background:var(--pl);border-radius:6px} .finfo.s{display:block}
+.info-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pg{margin:0 12px 12px} .pg label{display:block;font-size:11px;font-weight:600;color:var(--sub);margin-bottom:3px}
+.pg select,.pg input{width:100%;padding:7px 8px;border:1px solid var(--bd);border-radius:5px;font-size:12px;background:#f9fafb}
+.btn{display:block;width:calc(100% - 24px);margin:6px 12px 14px;padding:9px;background:var(--pr);color:#fff;border:none;border-radius:7px;font-size:13px;font-weight:600;cursor:pointer;transition:opacity .15s}
+.btn:hover:not(:disabled){opacity:.9}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.emp{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:var(--mu)}
+.rb{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:18px;margin-bottom:14px}
+.rb h3{font-size:14px;margin-bottom:10px}
+.sg{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.sc{background:#f9fafb;border-radius:7px;padding:10px;text-align:center}
+.sc .v{font-size:18px;font-weight:700;color:var(--pr)} .sc .l{font-size:10px;color:var(--sub);margin-top:2px}
+.rt{overflow-x:auto} .rt table{width:100%;font-size:12px;border-collapse:collapse;border-top:2px solid #333;border-bottom:2px solid #333}
+.rt th{padding:8px 12px;font-weight:600;text-align:left;border-bottom:1.5px solid #333;white-space:nowrap}
+.rt td{padding:6px 12px;text-align:left}.rt td.num{text-align:right;font-variant-numeric:tabular-nums}
+.rt tbody tr:nth-child(even){background:#fafbfc}
+.cw{text-align:center;margin:6px 0} .cw img{max-width:100%;border-radius:6px}
+.wr{font-size:11px;color:var(--wn);padding:3px 0}
+.sp{display:none;text-align:center;padding:32px} .sp.on{display:block}
+.sp::after{content:"";display:inline-block;width:28px;height:28px;border:3px solid var(--bd);border-top-color:var(--pr);border-radius:50%;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.tl{display:flex;flex-wrap:wrap;gap:3px}
+.tg{display:inline-flex;align-items:center;gap:3px;background:var(--pl);color:var(--pr);padding:2px 7px;border-radius:10px;font-size:11px}
+.tg .rm{cursor:pointer;font-size:13px}
+pre{background:#f9fafb;padding:10px;border-radius:6px;font-size:11px;overflow-x:auto;white-space:pre-wrap}
+.hi-item{cursor:pointer;padding:5px 8px;border-radius:5px;margin-bottom:3px;display:flex;justify-content:space-between;align-items:center;font-size:12px}
+.hi-item:hover{background:var(--pl)}.hi-item .hi-del{visibility:hidden;color:var(--er);font-size:15px;line-height:1;cursor:pointer;padding:0 3px}
+.hi-item:hover .hi-del{visibility:visible}.hi-item .hi-del:hover{color:#c0392b}
+.btn-sm{padding:5px 10px;background:var(--pr);color:#fff;border:none;border-radius:5px;font-size:11px;cursor:pointer;transition:opacity .15s}
+.btn-sm:hover{opacity:.9}
+@keyframes upPulse{0%,100%{border-color:var(--bd)}50%{border-color:var(--pr);box-shadow:0 0 8px rgba(79,110,247,.3)}}.up.uploading{animation:upPulse 1s ease-in-out infinite}
+/* 数据拆分 & 派生列计算 */
+.sx{margin:0 12px 10px}
+.sx .sx-row{display:flex;gap:5px;margin-bottom:5px;align-items:center}
+.sx .sx-row label{font-size:11px;color:var(--sub);white-space:nowrap;min-width:40px}
+.sx .sx-row select,.sx .sx-row input{flex:1;padding:5px 7px;border:1px solid var(--bd);border-radius:4px;font-size:11px;background:#f9fafb}
+.sx .sx-row input[type=number]{max-width:60px}
+.sx .split-tags{display:flex;flex-wrap:wrap;gap:3px;margin-bottom:5px}
+.sx .split-tag{display:inline-flex;align-items:center;gap:2px;background:var(--pl);color:var(--pr);padding:1px 7px;border-radius:8px;font-size:10px}
+.sx .split-tag .rm{cursor:pointer;font-size:12px;color:var(--er)}
+.col-chips{display:flex;flex-wrap:wrap;gap:2px;margin-bottom:5px}
+.col-chip{display:inline-block;background:#e8f4fd;color:#1a73e8;padding:1px 7px;border-radius:8px;font-size:10px;cursor:pointer;border:1px solid transparent;transition:all .12s}
+.col-chip:hover{border-color:#1a73e8;background:#d2e9fc}
+.hint{font-size:10px;color:var(--mu);margin-bottom:6px;line-height:1.5}
+.dc-item{display:flex;align-items:center;justify-content:space-between;padding:3px 8px;border-radius:4px;font-size:11px;margin-bottom:1px}
+.dc-item:hover{background:var(--pl)}.dc-item .dc-del{cursor:pointer;color:var(--er);font-size:14px;visibility:hidden}.dc-item:hover .dc-del{visibility:visible}
+/* 分箱模式切换标签 */
+.mode-tabs{display:flex;gap:0;margin-bottom:8px;border:1px solid var(--bd);border-radius:5px;overflow:hidden}
+.mode-tab{flex:1;padding:5px 8px;text-align:center;font-size:11px;cursor:pointer;background:#f9fafb;color:var(--mu);transition:all .15s;border:none}
+.mode-tab.active{background:var(--pr);color:#fff;font-weight:600}
+.mode-tab:first-child{border-right:1px solid var(--bd)}
+.placeholder{text-align:center;padding:20px;color:var(--mu);font-size:12px;line-height:1.8}
+</style>
+</head>
+<body>
+
+<div class="hd"><span class="lo"><i>+</i>数据分析工具</span><span style="font-size:11px;color:var(--sub)">上传 Excel/CSV → 选方法 → 得结果</span><span style="font-size:9px;color:var(--mu);margin-left:auto">v3.0</span><span class="hd-act"><button onclick="exportData()" id="hdExport" disabled>下载 Excel</button><button onclick="quickClean()" id="hdClean" disabled>快速清洗</button><button onclick="showFilterPanel()" style="font-size:11px;font-weight:400;border:none;background:#fef0f0;color:var(--er);padding:2px 8px;border-radius:4px;cursor:pointer">筛选</button><button onclick="execStandardize()" style="font-size:11px;font-weight:400;border:none;background:#f0fdf4;color:var(--ok);padding:2px 8px;border-radius:4px;cursor:pointer">标准化</button></span></div>
+
+<div class="main">
+  <div class="pn pn-l">
+    <div class="st" onclick="toggleSection('sec-src')"><span class="st-arw">▼</span>数据源<span class="st-act"><span id="finfo" style="font-size:10px;font-weight:400;color:var(--mu)"></span></span></div>
+    <div class="sec-body" id="sec-src">
+      <div class="up" id="uz"><div class="ic">+</div><div class="hi">拖拽或<span>点击选择</span>文件</div><div class="hi" style="font-size:11px;margin-top:3px">支持 CSV / Excel (.xlsx .xls)</div><input type="file" id="fi" accept=".csv,.xlsx,.xls" onchange="if(this.files[0])up(this.files[0])"></div>
+    </div>
+
+    <div class="st" onclick="toggleSection('sec-fields')"><span class="st-arw">▼</span>字段列表<span id="fc" style="font-weight:400;font-size:10px;color:var(--mu)"></span></div>
+    <div class="sec-body" id="sec-fields"><div id="fl" style="margin:0 12px;font-size:11px;color:var(--mu);padding:6px 0">上传文件后显示</div></div>
+
+    <div class="st" onclick="toggleSection('sec-split')"><span class="st-arw">▼</span>数据拆分</div>
+    <div class="sec-body" id="sec-split"><div id="splitPlaceholder" class="placeholder">上传数据后可用</div>
+      <div id="splitContent" style="display:none">
+        <div class="mode-tabs" style="margin:0 12px 8px">
+          <button class="mode-tab active" onclick="switchSplitMode('delimiter',this)">按分隔符</button>
+          <button class="mode-tab" onclick="switchSplitMode('bins',this)">数值分箱</button>
+        </div>
+        <div class="sx" id="splitDelimiter">
+          <div class="sx-row"><label>目标列</label><select id="sxCol_d"></select></div>
+          <div class="sx-row"><label>分隔符</label><input type="text" id="sxDelim" value="," placeholder="如: , | -"></div>
+          <div class="sx-row"><label>新列名</label><button class="btn-sm" onclick="addSplitName()" style="font-size:10px;padding:2px 6px">+</button></div>
+          <div class="split-tags" id="sxTags"></div>
+          <button class="btn-sm" onclick="execSplit()" style="width:100%">执行拆分</button>
+        </div>
+        <div class="sx" id="splitBins" style="display:none">
+          <div class="sx-row"><label>目标列</label><select id="sxCol_b"></select></div>
+          <div class="sx-row"><label>方式</label><select id="sxBinType"><option value="quantile">等频(qcut)</option><option value="equal_width">等宽(cut)</option></select></div>
+          <div class="sx-row"><label>箱数</label><input type="number" id="sxBins" value="4" min="2" max="20"></div>
+          <div class="sx-row"><label>标签</label><input type="text" id="sxLabels" placeholder="选填,逗号分隔"></div>
+          <div class="sx-row"><label>新列名</label><input type="text" id="sxNewName" placeholder="如 年龄分段" style="flex:1;max-width:none"></div>
+          <button class="btn-sm" onclick="execSplit()" style="width:100%">执行分箱</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="st" onclick="toggleSection('sec-compute')"><span class="st-arw">▼</span>派生列计算<span id="dc" style="font-weight:400;font-size:10px;color:var(--mu)"></span></div>
+    <div class="sec-body" id="sec-compute"><div id="computePlaceholder" class="placeholder">上传数据后可用</div>
+      <div id="computeContent" style="display:none">
+        <div class="sx">
+          <div class="sx-row"><label>表达式</label><input type="text" id="dcExpr" placeholder="如 amount * rate / 100" style="flex:1;max-width:none"></div>
+          <div class="col-chips" id="dcChips"></div>
+          <div class="sx-row"><label>新列名</label><input type="text" id="dcName" placeholder="如 折算金额" style="flex:1;max-width:none"></div>
+          <div class="hint">+ - * / ** % //  sqrt() abs() log() log10() exp() round()  (col>10)*1  点击列名插入</div>
+          <button class="btn-sm" onclick="execCompute()" style="width:100%;background:var(--ok)">计算生成</button>
+        </div>
+        <div style="margin:6px 12px;font-size:10px;color:var(--sub);font-weight:600">已有派生列</div>
+        <div id="dl" style="margin:0 12px;font-size:11px;color:var(--mu);padding:2px 0">暂无派生列</div>
+      </div>
+    </div>
+
+    <div class="st" onclick="toggleSection('sec-preview')"><span class="st-arw">▼</span>数据预览</div>
+    <div class="sec-body" id="sec-preview"><div class="pvw" id="pv"></div></div>
+
+    <div class="st collapsed" onclick="toggleSection('sec-history')"><span class="st-arw">▼</span>分析历史<span class="st-act"><button onclick="event.stopPropagation();clearHistory()" style="font-size:10px;padding:1px 5px;border:none;background:#fef0f0;color:var(--er);border-radius:3px;cursor:pointer">清空</button></span></div>
+    <div class="sec-body collapsed" id="sec-history"><div id="hl" style="margin:0 12px 12px;font-size:11px;color:var(--mu);max-height:200px;overflow-y:auto"><div style="padding:6px 0;color:var(--mu)">暂无历史</div></div></div>
+  </div>
+
+  <div class="pn pn-c">
+    <div class="emp" id="es"><div class="ic" style="font-size:48px;margin-bottom:12px">+</div><div>上传数据并选择方法后，结果在此展示</div></div>
+    <div class="sp" id="sp"></div><div id="rs"></div>
+  </div>
+
+  <div class="pn pn-r">
+    <div class="st">分析方法</div>
+    <div class="pg" style="display:flex;align-items:center;gap:8px"><label style="margin:0"><input type="checkbox" id="batchMode" onchange="toggleBatch()"> 批量分析</label></div>
+    <div class="pg" id="singleMode"><label>分析方法</label><select id="ms"><option value="">-- 请选择 --</option>
+      <optgroup label="Python 分析">
+      <option value="descriptive">描述统计</option><option value="hypothesis">假设检验</option>
+      <option value="correlation">关联分析</option><option value="regression">回归分析</option>
+      <option value="timeseries">时间序列分析</option><option value="clustering">聚类与降维</option><option value="factor">因子分析</option>
+      <option value="profiling">数据画像</option>
+	      <option value="normality">正态性检验</option>
+	      <option value="anomaly">异常检测</option>
+	      <option value="logistic">逻辑回归</option>
+	      <option value="chisquare">卡方检验</option>
+	      <option value="friedman">Friedman检验</option>
+	      <option value="reliability">信度分析</option>
+	      <option value="decision_tree">决策树</option>
+	      <option value="random_forest">随机森林</option>
+	      <option value="ancova">协方差分析</option>
+	      <option value="normality">正态性检验</option>
+	      <option value="anomaly">异常检测</option>
+      </optgroup>
+      <optgroup label="R 语言脚本导出">
+      <option value="r_descriptive">[R] 描述统计</option><option value="r_ttest">[R] t 检验</option>
+      <option value="r_anova">[R] 方差分析</option><option value="r_regression">[R] 回归分析</option>
+      <option value="r_lmer">[R] 混合效应模型</option><option value="r_survival">[R] 生存分析</option>
+      <option value="r_correlation">[R] 相关分析</option>
+      </optgroup></select></div>
+    <div class="pg" id="batchModeDiv" style="display:none"><label>选择方法（可多选）</label><div id="batchMethods"></div></div>
+    <div class="pg" id="batchParams" style="display:none"><label>公共参数</label><div id="batchParamsInner"></div></div>
+    <div id="pf"></div>
+    <button class="btn" id="br" disabled>执行分析</button>
+    <button class="btn" id="batchBtn" style="display:none;background:var(--ok)" disabled>批量执行</button>
+  </div>
+</div>
+
+<script>
+var g={sid:null,fields:[],fname:''};
+function $(id){return document.getElementById(id)}
+function esc(s){var d=document.createElement('div');d.textContent=String(s||'');return d.innerHTML}
+function show(el,on){el.style.display=on?'':'none'}
+
+// 折叠面板
+function toggleSection(id){
+  var sec=$(id);if(!sec)return;
+  var hdr=sec.previousElementSibling;
+  if(!hdr||!hdr.classList.contains('st'))return;
+  var isCollapsed=hdr.classList.contains('collapsed');
+  hdr.classList.toggle('collapsed',!isCollapsed);
+  sec.classList.toggle('collapsed',!isCollapsed);
+}
+// 拆分模式切换
+var _splitMode='delimiter';
+function switchSplitMode(mode,btn){
+  _splitMode=mode;
+  document.querySelectorAll('#sec-split .mode-tab').forEach(function(t){t.classList.remove('active')});
+  btn.classList.add('active');
+  $('splitDelimiter').style.display=mode==='delimiter'?'':'none';
+  $('splitBins').style.display=mode==='bins'?'':'none';
+}
+
+var uz=$('uz'),fip=$('fi');
+if(uz){
+  uz.ondragover=function(e){e.preventDefault();uz.style.borderColor='var(--pr)'};
+  uz.ondragleave=function(){uz.style.borderColor=''};
+  uz.ondrop=function(e){e.preventDefault();uz.style.borderColor='';if(e.dataTransfer.files[0])up(e.dataTransfer.files[0])};
+}
+
+
+function up(file){
+  $('fl').innerHTML='解析中...';
+  if(uz)uz.classList.add('uploading');
+  var fd=new FormData();fd.append('file',file);
+  fetch('/api/upload',{method:'POST',body:fd}).then(function(r){
+return r.json();
+  }).then(function(d){
+    if(uz)uz.classList.remove('uploading');
+    if(!d.success){$('fl').innerHTML='<div style="padding:8px;color:var(--er)">'+esc(d.error||'上传失败')+'</div>';return}
+    g.sid=d.sessionId;g.fields=d.fields;g.fname=d.fileName;$('br').disabled=false;
+    var info=d.fileName+' | '+d.rowCount.toLocaleString()+'行 x '+d.colCount+'列';
+    $('finfo').textContent=info;
+    $('hdExport').disabled=false;$('hdClean').disabled=false;
+    // 显示拆分和计算功能
+    var sp=$('splitPlaceholder');if(sp)sp.style.display='none';var sc=$('splitContent');if(sc)sc.style.display='';
+    var cp=$('computePlaceholder');if(cp)cp.style.display='none';var cc=$('computeContent');if(cc)cc.style.display='';
+    renderFields(d.fields);renderPreview(d.preview,d.fields);updateForm();
+    refreshDerivedColumns();
+    $('rs').innerHTML='';show($('es'),false);
+  }).catch(function(e){if(uz)uz.classList.remove('uploading');$('fl').innerHTML='<div style="padding:8px;color:var(--er)">网络请求失败，请重试</div>'});
+}
+
+function renderFields(fields){
+  var h='',nc=0,cc=0;
+  fields.forEach(function(f){
+    f.kind==='numeric'?nc++:cc++;
+    var dotClass=f.kind==='numeric'?'nu':f.kind==='datetime'?'dt2':'ca';
+    var lb=f.kind==='numeric'?'数值':f.kind==='datetime'?'日期':f.kind==='derived'?'派生':'分类';
+    var mis=f.missingCount>0?' <span style="color:var(--er);font-size:10px">缺失'+f.missingCount+'</span>':'';
+    var en='';
+    if(f.encodedFrom){en=' <span style="font-size:10px;color:var(--ok)">(自 '+esc(f.encodedFrom)+' 编码';for(var k in f.encoding)en+=' '+k+'='+f.encoding[k];en+=')</span>'}
+    h+='<div class="fi"><span class="dt '+dotClass+'"></span><span>'+esc(f.name)+en+'</span>'+mis+'<span style="font-size:11px;color:var(--mu);margin-left:auto">'+lb+' · '+f.uniqueCount+'唯一值</span></div>';
+  });
+  $('fl').innerHTML=h||'<div style="padding:8px;color:var(--mu)">无字段</div>';
+  $('fc').textContent='('+nc+'数值, '+cc+'分类)';
+}
+
+function renderPreview(rows,fields){
+  if(!rows||!rows.length){$('pv').innerHTML='';return}
+  var hd=fields.map(function(f){return f.name});
+  var h='<thead><tr>';hd.forEach(function(n){h+='<th>'+esc(n)+'</th>'});h+='</tr></thead>';
+  var b='<tbody>';rows.forEach(function(r){b+='<tr>';hd.forEach(function(n){b+='<td>'+esc(String(r[n]??''))+'</td>'});b+='</tr>'});b+='</tbody>';
+  $('pv').innerHTML='<table>'+h+b+'</table>';
+}
+
+var ms=$('ms');ms.onchange=function(){updateForm()};
+
+function nf(){return g.fields.filter(function(f){return f.kind==='numeric'})}
+function cf(){return g.fields.filter(function(f){return f.kind==='categorical'})}
+function af(){return g.fields.map(function(f){return f.name})}
+
+function sel(label,id,opts){var h='<div class="pg"><label>'+label+'</label><select id="'+id+'"><option value="">-- 选择 --</option>';opts.forEach(function(o){h+='<option value="'+esc(o)+'">'+esc(o)+'</option>'});return h+'</select></div>'}
+function inp(label,id,dv,hlp){var h='<div class="pg"><label>'+label+'</label><input type="number" id="'+id+'" value="'+dv+'" step="any">';if(hlp)h+='<div style="font-size:11px;color:var(--mu);margin-top:2px">'+hlp+'</div>';return h+'</div>'}
+function msel(label,id,opts){
+  var h='<div class="pg"><label>'+label+'</label><div class="tl" id="'+id+'_t"></div><select id="'+id+'_s" data-msel="'+id+'"><option value="">-- 添加 --</option>';
+  opts.forEach(function(o){h+='<option value="'+esc(o)+'">'+esc(o)+'</option>'});
+  h+='</select></div>';
+  setTimeout(function(){
+    var sel=document.getElementById(id+'_s');
+    if(sel&&!sel._mselBound){sel._mselBound=true;sel.onchange=function(){addT(id,this.value);this.value='';};}
+  },0);
+  return h;
+}
+
+function addT(cid,v){if(!v)return;var c=$(cid+'_t');if(!c||c.querySelector('[data-v="'+v+'"]'))return;var t=document.createElement('span');t.className='tg';t.setAttribute('data-v',v);t.innerHTML=esc(v)+' <span class="rm" onclick="this.parentElement.remove()">x</span>';c.appendChild(t)}
+function getT(id){var r=[];document.querySelectorAll('#'+id+'_t .tg').forEach(function(t){r.push(t.getAttribute('data-v'))});return r}
+
+// ── 方法配置表（驱动 updateForm + run）──
+var MT={
+  descriptive:{f:function(N,C){return msel('分析字段','dv',N)+sel('分组字段(可选)','dg',C)},p:function(){return {fields:getT('dv'),groupField:gv('dg')}}},
+  hypothesis:{f:function(N,C){return msel('数值字段','hv',N)+sel('分组字段1','hg',C)+sel('分组字段2','hg2',C)+'<div class=pg><label>检验方法</label><select id=hs><option value=auto>自动推荐</option><option value=ttest_1sample>单样本t检验</option><option value=ttest_independent>独立样本t检验</option><option value=ttest_paired>配对t检验</option><option value=one_way_anova>单因素ANOVA</option><option value=two_way_anova>双因素ANOVA</option><option value=mannwhitney_u>Mann-Whitney U</option><option value=kruskal_wallis>Kruskal-Wallis</option></select></div>'+inp('显著性水平','ha','0.05')},p:function(){return {fields:getT('hv'),groupField:gv('hg'),groupField2:gv('hg2'),subMethod:gv('hs')||'auto',alpha:parseFloat(gv('ha'))||0.05}}},
+  correlation:{f:function(N){return msel('参与变量(>=2)','cf2',N)+'<div class=pg><label>方法</label><select id=cs><option value=auto>自动推荐</option><option value=pearson>Pearson</option><option value=spearman>Spearman</option><option value=kendall>Kendall</option></select></div>'},p:function(){return {fields:getT('cf2'),subMethod:gv('cs')||'auto',alpha:0.05}}},
+  regression:{f:function(N,A){return '<div class=pg><label>类型</label><select id=rt><option value=simple_linear>简单线性回归</option><option value=multiple_linear>多元回归</option></select></div>'+sel('因变量','rd',A)+msel('自变量','ri',N)},p:function(){return {subMethod:gv('rt')||'simple_linear',dependentVar:gv('rd'),independentVars:getT('ri')}}},
+  timeseries:{f:function(N,A){return sel('日期字段','td',A)+msel('数值字段','tv',N)+'<div class=pg><label>方法</label><select id=ts2><option value=stl_decomposition>趋势分解</option><option value=moving_average>移动平均</option><option value=autocorrelation>自相关</option><option value=seasonality_detect>季节性检测</option></select></div>'+inp('周期/窗口','tw','7')},p:function(){return {dateField:gv('td'),fields:getT('tv'),subMethod:gv('ts2')||'stl_decomposition',window:parseInt(gv('tw'))||7,period:parseInt(gv('tw'))||7}}},
+  clustering:{f:function(N){return '<div class=pg><label>方法</label><select id=csu><option value=kmeans>K-means</option><option value=hierarchical>层次聚类</option><option value=pca>PCA降维</option><option value=dbscan>DBSCAN</option></select></div>'+msel('参与字段(>=2)','clf',N)+inp('簇数/主成分数','ck','3')},p:function(){return {subMethod:gv('csu')||'kmeans',fields:getT('clf'),k:parseInt(gv('ck'))||3}}},
+  factor:{f:function(N){return msel('参与字段(>=2)','faf',N)+inp('因子数量','fk','3')},p:function(){return {fields:getT('faf'),n_factors:parseInt(gv('fk'))||3}}},
+  profiling:{f:function(){return '<div class=pg><label>一键生成数据质量报告</label></div>'},p:function(){return {}}},
+  normality:{f:function(N,C){return msel('检验字段','nof',N)+sel('分组字段(可选)','nog',C)},p:function(){return {fields:getT('nof'),groupField:gv('nog')}}},
+  anomaly:{f:function(N){return '<div class=pg><label>方法</label><select id=asu><option value=zscore>Z-score</option><option value=iqr>IQR规则</option><option value=isolation_forest>Isolation Forest</option></select></div>'+msel('检测字段','anf',N)+inp('阈值/异常比例','ath','3.0')},p:function(){return {subMethod:gv('asu')||'zscore',fields:getT('anf'),threshold:parseFloat(gv('ath'))||3.0}}},
+  logistic:{f:function(N,A){return sel('因变量(二分类)','lg_dep',A)+msel('自变量','lg_ind',N)},p:function(){return {dependentVar:gv('lg_dep'),independentVars:getT('lg_ind')}}},
+  chisquare:{f:function(A){return '<div class=pg><label>检验类型</label><select id=chs_type><option value=independence>独立性检验</option><option value=goodness_of_fit>拟合优度</option></select></div>'+msel('参与变量(>=2)','chf',A)},p:function(){return {subMethod:gv('chs_type')||'independence',fields:getT('chf')}}},
+  friedman:{f:function(N,C){return msel('比较字段(>=2)','frf',N)+sel('分组字段','frg',C)},p:function(){return {fields:getT('frf'),groupField:gv('frg')}}},
+  reliability:{f:function(N){return msel('题项字段(>=2)','rlf',N)},p:function(){return {fields:getT('rlf')}}},
+  decision_tree:{f:function(N,A){return sel('目标变量','dt_dep',A)+msel('特征字段','dt_ind',N)+inp('最大深度','dt_md','5')},p:function(){return {dependentVar:gv('dt_dep'),independentVars:getT('dt_ind'),maxDepth:parseInt(gv('dt_md'))||5}}},
+  random_forest:{f:function(N,A){return sel('目标变量','rf_dep',A)+msel('特征字段','rf_ind',N)+inp('树数量','rf_ne','100')},p:function(){return {dependentVar:gv('rf_dep'),independentVars:getT('rf_ind'),nEstimators:parseInt(gv('rf_ne'))||100}}},
+  ancova:{f:function(N,A,C){return sel('因变量','ac_dv',A)+sel('分组因素','ac_grp',C)+sel('协变量','ac_cv',N)},p:function(){var cv=gv('ac_cv');return {dependentVar:gv('ac_dv'),groupField:gv('ac_grp'),independentVars:cv?[cv]:[],covariate:cv}}},
+  r_descriptive:{f:function(N,C){return msel('分析字段','rdv',N)+sel('分组字段(可选)','rdg',C)},p:function(){return {fields:getT('rdv'),groupField:gv('rdg')}}},
+  r_ttest:{f:function(N,C){return sel('数值字段','rtv',N)+sel('分组字段','rtg',C)},p:function(){return {valueField:gv('rtv'),groupField:gv('rtg')}}},
+  r_anova:{f:function(N,C){return sel('数值字段','rav',N)+sel('分组字段','rag',C)},p:function(){return {valueField:gv('rav'),groupField:gv('rag')}}},
+  r_regression:{f:function(N,A){return sel('因变量','rrd',A)+msel('自变量','rri',N)},p:function(){return {dependentVar:gv('rrd'),independentVars:getT('rri')}}},
+  r_lmer:{f:function(N,A){return sel('因变量','rlv',A)+msel('固定效应','rlf',N)+inp('随机截距','rlr','id')},p:function(){return {dependentVar:gv('rlv'),independentVars:getT('rlf'),randomEffect:gv('rlr')}}},
+  r_survival:{f:function(N,C){return sel('时间字段','rst',N)+sel('事件字段','rse',N)+sel('分组字段(可选)','rsg',C)},p:function(){return {timeField:gv('rst'),eventField:gv('rse'),groupField:gv('rsg')}}},
+  r_correlation:{f:function(N){return msel('参与变量(>=2)','rcf',N)},p:function(){return {fields:getT('rcf')}}}
+};
+
+function updateForm(){
+  var m=ms.value, pf=$('pf'); pf.innerHTML='';
+  if(!m)return;
+  if(!g.sid){pf.innerHTML='<div style=padding:20px 16px;color:var(--wn);font-size:13px>请先上传文件</div>';return}
+  var nn=nf().map(function(f){return f.name}), cn=cf().map(function(f){return f.name}), an=af();
+  if(!nn.length&&an.length)nn=an.slice(); if(!cn.length&&an.length)cn=an.slice();
+  var cfg=MT[m];
+  if(cfg) pf.innerHTML=cfg.f(nn,cn,an);
+}
+$('br').onclick=run;
+function gv(id){var e=$(id);return e?e.value:''}
+function run(){
+  var m=ms.value; if(!m||!g.sid)return;
+  var cfg=MT[m], p=cfg?cfg.p():{};
+  $('br').disabled=true;$('br').textContent='分析中...';$('sp').classList.add('on');$('rs').innerHTML='';show($('es'),false);
+  if(m.indexOf('r_')===0){
+    var rbody=JSON.stringify({method:m,params:p,fileName:g.fname});
+    fetch('/api/r-script',{method:'POST',headers:{'Content-Type':'application/json'},body:rbody}).then(function(r){return r.json()}).then(function(d){
+      $('sp').classList.remove('on');$('br').disabled=false;$('br').textContent='执行分析';
+      if(!d.success){$('rs').innerHTML='<div class=rb style=border-left:4px solid var(--er)><h3>生成失败</h3><p style=color:var(--er)>'+esc(d.error||'')+'</p></div>';return}
+      renderRScript(d);
+    }).catch(function(e){$('sp').classList.remove('on');$('br').disabled=false;$('br').textContent='执行分析';$('rs').innerHTML='<div class=rb style=border-left:4px solid var(--er)><h3>请求失败</h3><p style=color:var(--er)>'+esc(e.message)+'</p></div>'});
+    return;
+  }
+  var body=JSON.stringify({sessionId:g.sid,method:m,params:p,dataSource:{fields:af()}});
+  fetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:body}).then(function(r){return r.json()}).then(function(d){
+    $('sp').classList.remove('on');$('br').disabled=false;$('br').textContent='执行分析';
+    if(!d.success){$('rs').innerHTML='<div class=rb style=border-left:4px solid var(--er)><h3>分析失败</h3><p style=color:var(--er)>'+esc(d.error||'')+'</p></div>';return}
+    window.__lastRid=null;loadHistory();renderResult(d);
+    setTimeout(function(){fetch('/api/history').then(function(r){return r.json()}).then(function(items){if(items&&items.length)window.__lastRid=items[0].id})},200);
+  }).catch(function(e){$('sp').classList.remove('on');$('br').disabled=false;$('br').textContent='执行分析';$('rs').innerHTML='<div class=rb style=border-left:4px solid var(--er)><h3>请求失败</h3><p style=color:var(--er)>'+esc(e.message)+'</p></div>'});
+
+}
+function renderResult(d){
+  var h='',dd=d.data;
+  h+='<div class="rb"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">'+esc(d.methodLabel)+' 结果</h3>';
+  if(window.__lastRid)h+='<a href="/api/export/'+esc(window.__lastRid)+'" target="_blank" class="btn-sm" style="text-decoration:none">导出报告</a>';
+  h+='</div><p style="font-size:12px;color:var(--sub);margin-top:8px">样本量: '+(d.sampleSize||'-')+'</p>';
+  if(dd.stats&&Object.keys(dd.stats).length){h+='<div class="sg">';for(var k in dd.stats){var v=dd.stats[k];if(typeof v==='object'&&v!==null){for(var sk in v){if(typeof v[sk]==='number'){var fv=Number.isInteger(v[sk])?v[sk]:v[sk].toFixed(4);h+='<div class="sc"><div class="v">'+fv+'</div><div class="l">'+esc(k+'.'+sk)+'</div></div>'}}}else if(typeof v==='number'){var sv=Number.isInteger(v)?v:v.toFixed(4);h+='<div class="sc"><div class="v">'+sv+'</div><div class="l">'+esc(k)+'</div></div>'}}h+='</div>'}
+  if(dd.text)h+='<pre>'+esc(dd.text)+'</pre>';h+='</div>';
+  if(dd.tables&&dd.tables.length)dd.tables.forEach(function(t){h+='<div class="rb"><h3>'+esc(t.title||'')+'</h3>';if(t.headers&&t.rows){h+='<div class="rt"><table><thead><tr>';t.headers.forEach(function(c){h+='<th>'+esc(String(c))+'</th>'});h+='</tr></thead><tbody>';t.rows.forEach(function(r){h+='<tr>';r.forEach(function(c,i){var v=String(c??''),isNum=!isNaN(parseFloat(v))&&isFinite(v)&&v.trim()!=='';h+='<td'+(isNum?' class="num"':'')+'>'+esc(v)+'</td>'});h+='</tr>'});h+='</tbody></table></div>'}h+='</div>'});
+  if(dd.charts&&dd.charts.length)dd.charts.forEach(function(c){h+='<div class="rb"><h3>'+esc(c.name)+'</h3><div class="cw"><img src="'+c.base64+'" alt="'+esc(c.name)+'"></div></div>'});
+  if(d.warnings&&d.warnings.length){h+='<div class="rb" style="border-left:4px solid var(--wn)"><h3>警告</h3>';d.warnings.forEach(function(w){h+='<div class="wr">- '+esc(w)+'</div>'});h+='</div>'}
+  // 派生列保存提示
+  var dcols=dd.stats&&dd.stats._derived_columns;
+  if(dcols&&Object.keys(dcols).length>0){
+    window.__pendingDerived=dcols;
+    h+='<div class="rb" style="border-left:4px solid var(--ok);background:#f0fdf4" id="derivedPrompt">';
+    h+='<h3 style="margin:0;color:var(--ok)">可复用的中间结果</h3>';
+    h+='<p style="font-size:12px;color:var(--sub);margin:8px 0">以下列可用于后续分析（回归、ANOVA等）：</p>';
+    h+='<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">';
+    for(var cn in dcols){
+      h+='<label style="display:flex;align-items:center;gap:4px;font-size:12px;cursor:pointer;padding:4px 8px;background:#fff;border:1px solid var(--bd);border-radius:6px">';
+      h+='<input type="checkbox" class="derivedColCb" value="'+esc(cn)+'" checked> '+esc(cn);
+      h+=' <small style="color:var(--mu)">('+esc(dcols[cn].origin)+')</small></label>';
+    }
+    h+='</div><button class="btn-sm" onclick="saveDerivedColumns(this)" style="background:var(--ok)">保存为新列</button></div>';
+  }
+  $('rs').innerHTML=h;
+  refreshDerivedColumns();
+  loadHistory();
+}
+
+function renderRScript(d){
+  var h='<div class="rb"><h3>'+esc(d.methodLabel)+' — R 脚本</h3>';
+  h+='<p style="font-size:12px;color:var(--sub);margin-bottom:12px">复制代码到 RStudio 中运行，或下载为 .R 文件</p>';
+  h+='<pre style="max-height:500px;overflow:auto;background:#1e1e1e;color:#d4d4d4;padding:16px;border-radius:8px;font-size:12px;line-height:1.5;white-space:pre-wrap">'+esc(d.script)+'</pre>';
+  h+='<div style="margin-top:12px;display:flex;gap:8px">';
+  h+='<button onclick="downloadRScript()" style="padding:10px 20px;background:var(--pr);color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer">下载 .R 脚本</button>';
+  h+='<button onclick="copyRScript()" style="padding:10px 20px;background:#f0f0f0;color:var(--tx);border:1px solid var(--bd);border-radius:8px;font-size:14px;cursor:pointer">复制脚本</button>';
+  h+='</div></div>';
+  $('rs').innerHTML=h;
+  window.__rscript=d.script;
+}
+function exportData(){
+  if(!g.sid)return;
+  var a=document.createElement('a');a.href='/api/export/data?sessionId='+g.sid;
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+}
+function downloadChart(b64,name){
+  fetch('/api/export/chart',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:b64,name:name})})
+    .then(function(r){return r.blob()}).then(function(blob){
+      var a=document.createElement('a');a.href=URL.createObjectURL(blob);
+      a.download=(name||'chart')+'.png';document.body.appendChild(a);a.click();document.body.removeChild(a);
+    });
+}
+function downloadRScript(){
+  var blob=new Blob([window.__rscript||''],{type:'text/plain;charset=utf-8'});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a');a.href=url;
+  a.download='analysis_'+new Date().toISOString().slice(0,10)+'.R';
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  setTimeout(function(){URL.revokeObjectURL(url)},100);
+}
+function copyRScript(){
+  navigator.clipboard.writeText(window.__rscript||'').then(function(){
+    alert('已复制到剪贴板');
+  }).catch(function(){
+    alert('复制失败，请手动选择脚本内容');
+  });
+}
+
+// ── 分析历史 ──
+function loadHistory(){
+  fetch('/api/history').then(function(r){return r.json()}).then(function(items){
+    var h='';
+    if(!items||!items.length){h='<div style="padding:8px;color:var(--mu)">暂无历史</div>'}
+    else items.forEach(function(it){
+      h+='<div class="hi-item" onclick="loadHistoryDetail(\''+esc(it.id)+'\')">';
+      h+='<span>'+esc(it.methodLabel)+'<br><small style="color:var(--mu)">'+esc(it.timestamp||'').slice(0,16)+' | n='+(it.sampleSize||'-')+'</small></span>';
+      h+='<span class="hi-del" onclick="event.stopPropagation();deleteHistory(\''+esc(it.id)+'\')">&times;</span>';
+      h+='</div>';
+    });
+    $('hl').innerHTML=h;
+  });
+}
+function loadHistoryDetail(rid){
+  fetch('/api/history/'+rid).then(function(r){return r.json()}).then(function(d){
+    if(d.data){
+      show($('es'),false);$('sp').classList.remove('on');
+      window.__lastRid=rid;
+      renderResult({methodLabel:d.methodLabel,data:d.data,sampleSize:d.sampleSize,warnings:d.warnings||[]});
+    }
+  });
+}
+function deleteHistory(rid){
+  if(!confirm('删除这条记录？'))return;
+  fetch('/api/history/'+rid,{method:'DELETE'}).then(function(){loadHistory();});
+}
+function clearHistory(){
+  if(!confirm('确定清空全部分析历史？'))return;
+  fetch('/api/history',{method:'DELETE'}).then(function(){loadHistory();});
+}
+
+// 页面加载时刷新历史
+loadHistory();
+
+// ── 批量分析 ──
+// 批量分析：复用 MT 的 f() 生成表单，仅需额外标注必填项
+var BM={descriptive:1,hypothesis:1,correlation:1,regression:1,timeseries:1,clustering:1,factor:1,profiling:0,normality:1,anomaly:1,logistic:1,chisquare:1,friedman:1,reliability:1,decision_tree:1,random_forest:1,ancova:1};
+
+function toggleBatch(){
+  var on=document.getElementById('batchMode').checked;
+  document.getElementById('singleMode').style.display=on?'none':'';
+  document.getElementById('batchModeDiv').style.display=on?'':'none';
+  document.getElementById('batchParams').style.display=on?'':'none';
+  document.getElementById('br').style.display=on?'none':'';
+  document.getElementById('batchBtn').style.display=on?'':'none';
+  document.getElementById('pf').style.display=on?'none':'';
+  if(on){renderBatchMethods();}
+}
+
+function renderBatchMethods(){
+  var h='',labels={'descriptive':'描述统计','hypothesis':'假设检验','correlation':'关联分析','regression':'回归分析','timeseries':'时间序列分析','clustering':'聚类与降维','factor':'因子分析','profiling':'数据画像','normality':'正态性检验','anomaly':'异常检测','logistic':'逻辑回归','chisquare':'卡方检验','friedman':'Friedman检验','reliability':'信度分析','decision_tree':'决策树','random_forest':'随机森林','ancova':'协方差分析'};
+  for(var k in BM){
+    h+='<div style=margin-bottom:4px><label style=display:flex;align-items:center;gap:4px;font-size:12px;cursor:pointer;padding:4px 0>';
+    h+='<input type=checkbox class=batch-cb value='+k+'> '+(labels[k]||k);
+    h+='</label><div id=bmf_'+k+' style=display:none;margin-left:16px;margin-bottom:6px></div></div>';
+  }
+  document.getElementById('batchMethods').innerHTML=h;
+  document.getElementById('batchMethods').onchange=function(e){
+    if(e.target.classList.contains('batch-cb')){toggleBatchMethod(e.target.value);}
+  };
+  updateBatchBtn();
+}
+function toggleBatchMethod(m){
+  var cb=document.querySelector('.batch-cb[value="'+m+'"]'), div=document.getElementById('bmf_'+m);
+  if(!cb||!div)return;
+  if(cb.checked){if(g.sid){div.style.display='';buildBatchForm(m)}}else{div.style.display='none';div.innerHTML=''}
+  updateBatchBtn();
+}
+function buildBatchForm(m){
+  var nn=nf().map(function(f){return f.name}),cn=cf().map(function(f){return f.name}),an=af();
+  if(!nn.length&&an.length)nn=an.slice();if(!cn.length&&an.length)cn=an.slice();
+  // 复用 MT 方法表单，把元素 ID 加前缀 bm_{m}_
+  var h='',cfg=MT[m];
+  if(cfg){
+    h=cfg.f(nn,cn,an);
+    // 把 id= 替换为 id=bm_{m}_
+    h=h.replace(/\bid=([a-z_]+)/g,'id=bm_'+m+'_$1');
+  }
+  document.getElementById('bmf_'+m).innerHTML=h;
+}
+
+function updateBatchBtn(){
+  var cbs=document.querySelectorAll('.batch-cb:checked');
+  document.getElementById('batchBtn').disabled=!g.sid||cbs.length===0;
+}
+
+function getCheckedMethods(){
+  var r=[];
+  document.querySelectorAll('.batch-cb:checked').forEach(function(cb){
+    var m=cb.value, p={}, pfx='bm_'+m+'_';
+    // 通用参数收集：扫描 bmf_{m} 内的所有 input/select，按 id 后缀提取
+    var div=document.getElementById('bmf_'+m);
+    if(div){
+      div.querySelectorAll('select,input').forEach(function(el){
+        var id=el.id.replace(pfx,'');
+        if(el.tagName==='SELECT'&&el.multiple)return;
+        if(id.endsWith('_s'))return; // msel 的源选择器
+        if(el.value) p[id]=isNaN(el.value)?el.value:parseFloat(el.value)||el.value;
+      });
+      // 收集多选标签
+      div.querySelectorAll('[id$=_t]').forEach(function(tagDiv){
+        var id=tagDiv.id.replace(pfx,'').replace('_t','');
+        var vals=[]; tagDiv.querySelectorAll('.tg').forEach(function(tg){vals.push(tg.getAttribute('data-v'))});
+        if(vals.length) p[id]=vals;
+      });
+    }
+    r.push({method:m,params:p});
+  });
+  return r;
+}
+
+document.getElementById('batchBtn').onclick=function(){
+  var methods=getCheckedMethods();
+  if(!methods.length)return;
+  var btn=document.getElementById('batchBtn');
+  btn.disabled=true;btn.textContent='分析中...';
+  $('sp').classList.add('on');$('rs').innerHTML='';show($('es'),false);
+
+  fetch('/api/batch',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({sessionId:g.sid,methods:methods,dataSource:{fields:af()}})
+  }).then(function(r){return r.json()}).then(function(d){
+    $('sp').classList.remove('on');btn.disabled=false;btn.textContent='批量执行';
+    if(!d.success){$('rs').innerHTML='<div class="rb" style="border-left:4px solid var(--er)"><h3>批量分析失败</h3><p style="color:var(--er)">'+esc(d.error||'')+'</p></div>';return}
+    renderBatchResult(d.results||[]);
+    window.__lastRid=null;loadHistory();
+  }).catch(function(e){
+    $('sp').classList.remove('on');btn.disabled=false;btn.textContent='批量执行';
+    $('rs').innerHTML='<div class="rb" style="border-left:4px solid var(--er)"><h3>请求失败</h3><p style="color:var(--er)">'+esc(e.message)+'</p></div>';
+  });
+};
+function renderBatchResult(results){if(!results||!results.length){$("rs").innerHTML='<div class="rb"><h3>批量分析</h3><p>无结果</p></div>';return}var h='<div class="rb"><h3>批量分析结果 ('+results.length+' 方法)</h3>';results.forEach(function(r,i){h+='<div class="rb" style="margin-top:12px"><h3>'+esc(r.methodLabel||r.method)+'</h3>';if(!r.success){h+='<p style="color:var(--er)">'+esc(r.error||"分析失败")+'</p>'}else{var dd=r.data;if(dd.stats&&Object.keys(dd.stats).length){h+='<div class="sg">';for(var k in dd.stats){var v=dd.stats[k];if(k==="sampleSize")continue;if(k==="_derived_columns")continue;if(typeof v==="object"&&v!==null)continue;if(typeof v==="number"){var sv=Number.isInteger(v)?v:v.toFixed(4);h+='<div class="sc"><div class="v">'+sv+'</div><div class="l">'+esc(k)+'</div></div>'}}h+='</div>'}if(dd.text)h+='<pre>'+esc(dd.text)+'</pre>'}h+='</div>'});$("rs").innerHTML=h}
+
+function switchBatchTab(i){
+  var tabs=document.querySelectorAll('.btab');
+  for(var j=0;j<tabs.length;j++){
+    tabs[j].style.background=j===i?'var(--card)':'#f0f0f0';
+    tabs[j].style.fontWeight=j===i?'600':'400';
+    var panel=document.getElementById('bp'+j);
+    if(panel)panel.style.display=j===i?'block':'none';
+  }
+}
+
+// 数据清洗
+function quickClean(){
+  if(!g.sid||!g.fields.length)return;
+  var acts=[];
+  g.fields.forEach(function(f){
+    if(!f.missingCount||f.missingCount<=0)return;
+    if(f.kind==='numeric')acts.push({column:f.name,strategy:'fill_median'});
+    else if(f.kind==='categorical')acts.push({column:f.name,strategy:'fill_mode'});
+  });
+  if(!acts.length){alert('没有需要清洗的缺失值');return}
+  if(!confirm('对'+acts.length+'个字段填充缺失值？'))return;
+  fetch('/api/preprocess',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionId:g.sid,actions:acts})})
+    .then(function(r){return r.json()}).then(function(d){
+      if(d.success){
+        g.fields=d.fields;renderFields(d.fields);
+        var fi=document.getElementById('finfo');if(fi)fi.textContent=g.fname+' | '+d.rowCount.toLocaleString()+'行 x '+d.colCount+'列';
+        refreshDerivedColumns();
+        alert('已处理: '+d.applied.join('; '));
+      }else{alert('失败: '+(d.error||'未知错误'))}
+    }).catch(function(e){alert('请求失败: '+e.message)});
+}
+
+// 数据拆分 & 派生列计算
+var _splitNames=[];
+function addSplitName(v){
+  v=v||prompt('输入新列名:');
+  if(!v||!_splitNames.indexOf||_splitNames.indexOf(v)>=0)return;
+  _splitNames.push(v);
+  renderSplitTags();
+}
+function renderSplitTags(){
+  var h='';
+  _splitNames.forEach(function(n,i){
+    h+='<span class=\"split-tag\">'+esc(n)+' <span class=\"rm\" onclick=\"_splitNames.splice('+i+',1);renderSplitTags()\">x</span></span>';
+  });
+  $('sxTags').innerHTML=h;
+}
+function populateSplitCols(){
+  if(!g.fields||!g.fields.length)return;
+  var an=g.fields.map(function(f){return f.name}), nn=nf().map(function(f){return f.name});
+  var all='', numOnly='';
+  an.forEach(function(n){all+='<option value=\"'+esc(n)+'\">'+esc(n)+'</option>'});
+  nn.forEach(function(n){numOnly+='<option value=\"'+esc(n)+'\">'+esc(n)+'</option>'});
+  $('sxCol_d').innerHTML='<option value=\"\">-- 选择 --</option>'+all;
+  $('sxCol_b').innerHTML='<option value=\"\">-- 选择 --</option>'+numOnly;
+  // 派生列计算：可用列标签
+  var chips='';
+  an.forEach(function(n){chips+='<span class=\"col-chip\" onclick=\"insertColToExpr(\''+esc(n)+'\')\" title=\"点击插入\">'+esc(n)+'</span>'});
+  $('dcChips').innerHTML=chips;
+}
+function insertColToExpr(n){
+  var el=$('dcExpr'), v=el.value, pos=el.selectionStart||v.length;
+  el.value=v.slice(0,pos)+n+v.slice(pos);
+  el.focus();
+  var np=pos+n.length;
+  el.setSelectionRange(np,np);
+}
+function execCompute(){
+  if(!g.sid)return;
+  var expr=$('dcExpr').value.trim(), name=$('dcName').value.trim();
+  if(!expr){alert('请输入表达式');return}
+  if(!name){alert('请输入新列名');return}
+  fetch('/api/columns/compute',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({sessionId:g.sid,expression:expr,newColumnName:name})
+  }).then(function(r){return r.json()}).then(function(d){
+    if(!d.success){alert('计算失败: '+(d.error||'未知错误'));return}
+    g.fields=d.fields;renderFields(d.fields);
+    $('finfo').textContent=g.fname+' | '+d.rowCount.toLocaleString()+'行 x '+d.colCount+'列';
+    refreshDerivedColumns();
+    $('dcExpr').value='';$('dcName').value='';
+    alert('派生列「'+d.columnName+'」已生成');
+  }).catch(function(e){alert('请求失败: '+e.message)});
+}
+function execSplit(){
+  if(!g.sid)return;
+  var method=_splitMode;
+  var body={sessionId:g.sid,method:method};
+  if(method==='delimiter'){
+    body.column=$('sxCol_d').value;
+    body.delimiter=$('sxDelim').value;
+    body.newColumnNames=_splitNames.slice();
+    if(!body.column){alert('请选择目标列');return}
+    if(!body.delimiter){alert('请输入分隔符');return}
+  }else{
+    body.column=$('sxCol_b').value;
+    body.binType=$('sxBinType').value;
+    body.nBins=parseInt($('sxBins').value)||4;
+    body.labels=$('sxLabels').value.trim();
+    body.newColumnName=$('sxNewName').value.trim();
+    if(!body.column){alert('请选择目标列');return}
+  }
+  fetch('/api/data/split',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(body)
+  }).then(function(r){return r.json()}).then(function(d){
+    if(!d.success){alert('拆分失败: '+(d.error||'未知错误'));return}
+    g.fields=d.fields;renderFields(d.fields);
+    $('finfo').textContent=g.fname+' | '+d.rowCount.toLocaleString()+'行 x '+d.colCount+'列';
+    refreshDerivedColumns();
+    _splitNames=[];renderSplitTags();
+    alert('已生成 '+d.newColumns.length+' 个新列: '+d.newColumns.join(', '));
+  }).catch(function(e){alert('请求失败: '+e.message)});
+}
+function deleteDerivedCol(cn){
+  if(!g.sid||!confirm('删除派生列「'+cn+'」？此操作不可撤销'))return;
+  fetch('/api/preprocess',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({sessionId:g.sid,actions:[{column:cn,strategy:'drop_column'}]})
+  }).then(function(r){return r.json()}).then(function(d){
+    if(!d.success){alert('删除失败: '+(d.error||'未知错误'));return}
+    g.fields=d.fields;renderFields(d.fields);
+    $('finfo').textContent=g.fname+' | '+d.rowCount.toLocaleString()+'行 x '+d.colCount+'列';
+    refreshDerivedColumns();
+  }).catch(function(e){alert('请求失败: '+e.message)});
+}
+// 派生列管理
+function refreshDerivedColumns(){
+  if(!g.sid)return;
+  fetch('/api/columns/derived?sessionId='+g.sid).then(function(r){return r.json()}).then(function(d){
+    if(!d.success)return;
+    var dcols=d.derived_columns||{};
+    var h='';
+    for(var cn in dcols){
+      var info=dcols[cn];
+      var typeLabel=info.type==='cluster_label'?'簇标签':info.type==='factor_score'?'因子得分':info.type==='pc_score'?'PC得分':info.type==='computed'?'计算':info.type==='split'?'拆分':info.type==='bins'?'分箱':'派生';
+      h+='<div class=\"dc-item\"><span>'+esc(cn)+' <small style=\"color:var(--mu)\">('+esc(typeLabel)+')</small></span><span class=\"dc-del\" onclick=\"deleteDerivedCol(\''+esc(cn)+'\')\">&times;</span></div>';
+    }
+    $('dl').innerHTML=h||'<div style=\"padding:4px 8px;color:var(--mu)\">暂无派生列</div>';
+    // 同时更新拆分列/计算列的字段下拉
+    populateSplitCols();
+  });
+}
+
+function saveDerivedColumns(btn){
+  var toSave={};
+  document.querySelectorAll('.derivedColCb:checked').forEach(function(cb){
+    var cn=cb.value;
+    if(window.__pendingDerived&&window.__pendingDerived[cn])toSave[cn]=window.__pendingDerived[cn];
+  });
+  if(!Object.keys(toSave).length)return;
+  btn.disabled=true;btn.textContent='保存中...';
+  fetch('/api/columns/append',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({sessionId:g.sid,columns:toSave})
+  }).then(function(r){return r.json()}).then(function(d){
+    if(d.success){
+      g.fields=d.fields;renderFields(d.fields);
+      $('finfo').textContent=g.fname+' | '+d.rowCount.toLocaleString()+'行 x '+d.colCount+'列';
+      var p=document.getElementById('derivedPrompt');if(p)p.style.display='none';
+      refreshDerivedColumns();
+      var rs=$('rs');var n=document.createElement('div');n.className='rb';
+      n.style.cssText='border-left:4px solid var(--ok);margin-top:8px';
+      n.innerHTML='<h3 style="color:var(--ok)">已保存 '+Object.keys(toSave).length+' 个派生列</h3><p style="font-size:12px;color:var(--sub)">这些列现在可用于后续分析</p>';
+      rs.appendChild(n);
+    }else{alert('保存失败: '+(d.error||'未知错误'))}
+    btn.disabled=false;btn.textContent='保存为新列';
+  }).catch(function(e){alert('请求失败: '+e.message);btn.disabled=false;btn.textContent='保存为新列'});
+}
+
+// ── 数据筛选 ──
+var _filterConds=[];
+function showFilterPanel(){
+  if(!g.sid){alert('请先上传数据');return}
+  var h='<h3 style="margin-bottom:10px">数据筛选</h3>';
+  h+='<div id="filterConds"></div>';
+  h+='<button class="btn-sm" onclick="addFilterCondition()">+ 添加条件</button> ';
+  h+='<button class="btn-sm" onclick="execFilter()" style="background:var(--er)">执行筛选</button> ';
+  h+='<button class="btn-sm" onclick="resetFilter()" style="background:var(--mu)">重置</button>';
+  h+='<div id="filterResult" style="margin-top:8px;font-size:11px;color:var(--sub)"></div>';
+  $('rs').innerHTML='<div class="rb">'+h+'</div>';show($('es'),false);_filterConds=[];
+}
+function addFilterCondition(){
+  var an=g.fields.map(function(f){return f.name});
+  var opts='';an.forEach(function(n){opts+='<option value="'+esc(n)+'">'+esc(n)+'</option>'});
+  _filterConds.push({col:an[0]||'',op:'==',val:''});
+  renderFilterConds();
+}
+function renderFilterConds(){
+  var h='';
+  _filterConds.forEach(function(c,i){
+    h+='<div style="display:flex;gap:4px;margin-bottom:3px;align-items:center">';
+    h+='<select onchange="_filterConds['+i+'].col=this.value" style="flex:1;font-size:11px"><option value="'+esc(c.col)+'">'+esc(c.col)+'</option></select>';
+    h+='<select onchange="_filterConds['+i+'].op=this.value" style="width:80px;font-size:11px"><option value="==">=</option><option value="!=">!=</option><option value=">">></option><option value="<"><</option><option value="contains">包含</option><option value="is_null">为空</option><option value="between">介于</option></select>';
+    h+='<input onchange="_filterConds['+i+'].val=this.value" value="'+esc(c.val||'')+'" placeholder="值" style="width:80px;font-size:11px">';
+    h+='<span onclick="_filterConds.splice('+i+',1);renderFilterConds()" style="cursor:pointer;color:var(--er)">x</span>';
+    h+='</div>';
+  });
+  $('filterConds').innerHTML=h||'<div style="color:var(--mu);font-size:11px">暂无条件</div>';
+}
+function execFilter(){
+  if(!_filterConds.length){alert('请添加筛选条件');return}
+  fetch('/api/data/filter',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({sessionId:g.sid,conditions:_filterConds,keepMode:'filter'})
+  }).then(function(r){return r.json()}).then(function(d){
+    if(!d.success){alert(d.error);return}
+    g.fields=d.fields;renderFields(d.fields);
+    $('finfo').textContent=g.fname+' | '+d.rowCount.toLocaleString()+'行 x '+d.colCount+'列 | 已移除'+d.removedRows+'行';
+    refreshDerivedColumns();
+    $('filterResult').innerHTML='<span style="color:var(--ok)">已移除 '+d.removedRows+' 行，剩余 '+d.rowCount+' 行</span>';
+  });
+}
+function resetFilter(){
+  if(!confirm('重新上传数据以恢复原始数据？'))return;
+  $('rs').innerHTML='';show($('es'),true);
+}
+// ── 标准化/归一化 ──
+function execStandardize(){
+  if(!g.sid){alert('请先上传数据');return}
+  var nn=nf().map(function(f){return f.name});
+  if(!nn.length){alert('无可用数值列');return}
+  var cols=prompt('选择要标准化的列（逗号分隔）:\n'+nn.join(', '));
+  if(!cols)return;
+  var colList=cols.split(',').map(function(s){return s.trim()}).filter(function(s){return nn.indexOf(s)>=0});
+  if(!colList.length){alert('未识别有效列名');return}
+  var method=confirm('选择方法:\n[确定] = Z-score标准化\n[取消] = Min-Max归一化(0~1)')?'zscore':'minmax';
+  fetch('/api/columns/standardize',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({sessionId:g.sid,columns:colList,method:method})
+  }).then(function(r){return r.json()}).then(function(d){
+    if(!d.success){alert(d.error);return}
+    g.fields=d.fields;renderFields(d.fields);
+    refreshDerivedColumns();
+    alert('已生成 '+d.newColumns.length+' 个标准化列: '+d.newColumns.join(', '));
+  });
+}
+
+</script>
+</body>
+</html>

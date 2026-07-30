@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+*.pyo
+web/uploads/
+web/history/
+docs/analysis/images/*.png
+*.bak

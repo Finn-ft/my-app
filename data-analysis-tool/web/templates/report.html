@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>{{ methodLabel }} — 分析报告</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#2c3e50;max-width:960px;margin:0 auto;padding:40px 20px;background:#fff}
+h1{font-size:24px;margin-bottom:4px}h2{font-size:16px;color:#6b7280;margin-bottom:24px;font-weight:400}
+.meta{color:#9ca3af;font-size:12px;margin-bottom:32px}
+.sg{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-bottom:24px}
+.sc{background:#f9fafb;border-radius:8px;padding:16px;text-align:center}
+.sc .v{font-size:24px;font-weight:700;color:#4f6ef7}.sc .l{font-size:12px;color:#6b7280;margin-top:4px}
+.rb{background:#fff;border:1px solid #e2e5ef;border-radius:10px;padding:24px;margin-bottom:20px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.rb h3{font-size:16px;margin-bottom:16px;color:#2c3e50}
+pre{background:#f9fafb;padding:16px;border-radius:8px;font-size:13px;overflow-x:auto;white-space:pre-wrap;line-height:1.6}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{padding:10px 14px;font-weight:600;text-align:left;border-bottom:2px solid #333;white-space:nowrap;background:#f9fafb}
+td{padding:8px 14px;text-align:left}td.num{text-align:right;font-variant-numeric:tabular-nums}
+tr:nth-child(even){background:#fafbfc}
+.cw{text-align:center;margin:8px 0}.cw img{max-width:100%;border-radius:8px}
+.wr{font-size:12px;color:#f59e0b;padding:4px 0}
+.footer{text-align:center;color:#9ca3af;font-size:11px;margin-top:40px;padding-top:20px;border-top:1px solid #e2e5ef}
+@media print{body{padding:0}.rb{box-shadow:none;break-inside:avoid}}
+</style>
+</head>
+<body>
+<h1>{{ methodLabel }} — 分析报告</h1>
+<h2>样本量: {{ sampleSize }}</h2>
+<p class="meta">生成时间: {{ timestamp }}</p>
+
+{% if stats and stats|length > 0 %}
+<div class="rb"><h3>统计指标</h3>
+<div class="sg">
+{% for key, val in stats.items() recursive %}
+  {% if val is mapping %}
+    {% for sk, sv in val.items() %}
+      {% if sv is number %}
+      <div class="sc"><div class="v">{{ "%.4f"|format(sv) if sv != sv|int else sv|int }}</div><div class="l">{{ key }}.{{ sk }}</div></div>
+      {% endif %}
+    {% endfor %}
+  {% elif val is number %}
+  <div class="sc"><div class="v">{{ "%.4f"|format(val) if val != val|int else val|int }}</div><div class="l">{{ key }}</div></div>
+  {% endif %}
+{% endfor %}
+</div></div>
+{% endif %}
+
+{% if text %}
+<div class="rb"><h3>分析说明</h3><pre>{{ text }}</pre></div>
+{% endif %}
+
+{% for table in tables %}
+<div class="rb"><h3>{{ table.title }}</h3>
+<table><thead><tr>{% for h in table.headers %}<th>{{ h }}</th>{% endfor %}</tr></thead>
+<tbody>{% for row in table.rows %}<tr>{% for cell in row %}<td class="{% if cell is number %}num{% endif %}">{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
+</div>
+{% endfor %}
+
+{% for chart in charts %}
+<div class="rb"><h3>{{ chart.name }}</h3><div class="cw"><img src="{{ chart.base64 }}" alt="{{ chart.name }}"></div></div>
+{% endfor %}
+
+{% if warnings %}
+<div class="rb" style="border-left:4px solid #f59e0b"><h3>警告</h3>{% for w in warnings %}<div class="wr">- {{ w }}</div>{% endfor %}</div>
+{% endif %}
+
+<div style="text-align:center;margin:32px 0 16px"><button onclick="window.print()" style="padding:12px 32px;background:#4f6ef7;color:#fff;border:none;border-radius:8px;font-size:16px;font-weight:600;cursor:pointer">打印 / 导出 PDF</button></div>
+<div class="footer">数据分析工具</div>
+</body>
+</html>
