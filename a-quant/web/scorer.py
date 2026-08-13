@@ -3,7 +3,7 @@ import logging
 import numpy as np
 from datetime import datetime
 
-from sklearn.ensemble import GradientBoostingClassifier
+from sklearn.ensemble import GradientBoostingClassifier, GradientBoostingRegressor
 
 import data_fetcher as df
 from scanner import SignalScanner, SIGNALS
@@ -49,6 +49,8 @@ class FactorScorer:
         self._ml_model = None
         self._ml_weight = 0.0  # ML 分数融合权重（随训练样本量动态调整）
         self._ml_train_len = -1
+        self._predictor = None  # 自监督回归预测器（预测未来收益期望）
+        self._pred_weight = 0.0
 
     def train_ml(self, history):
         """从历史推荐记录训练 ML 模型（信号组合 → 命中概率）。"""
@@ -92,15 +94,115 @@ class FactorScorer:
         feat = [[1 if s in signals else 0 for s in ML_FEATURES]]
         return float(self._ml_model.predict_proba(feat)[0][1])
 
+    # ── 自监督预测器（从历史K线学习未来收益）──
+
+    @staticmethod
+    def _ema(data, period):
+        """指数移动平均。"""
+        alpha = 2 / (period + 1)
+        result = np.zeros_like(data, dtype=float)
+        result[0] = data[0]
+        for i in range(1, len(data)):
+            result[i] = alpha * data[i] + (1 - alpha) * result[i - 1]
+        return result
+
+    @staticmethod
+    def _rsi_value(close, period=14):
+        """RSI(14) 当前值（0-100）。"""
+        if len(close) < period + 1:
+            return 50.0
+        deltas = np.diff(close)
+        gains = np.where(deltas > 0, deltas, 0)
+        losses = np.where(deltas < 0, -deltas, 0)
+        avg_gain = np.mean(gains[-period:])
+        avg_loss = np.mean(losses[-period:])
+        if avg_loss == 0:
+            return 100.0 if avg_gain > 0 else 50.0
+        rs = avg_gain / avg_loss
+        return float(100 - 100 / (1 + rs))
+
+    @staticmethod
+    def _macd_diff(close):
+        """MACD 的 DIF - DEA（金叉/死叉强度）。"""
+        if len(close) < 35:
+            return 0.0
+        ema12 = FactorScorer._ema(close, 12)
+        ema26 = FactorScorer._ema(close, 26)
+        dif = ema12 - ema26
+        dea = FactorScorer._ema(dif, 9)
+        return float(dif[-1] - dea[-1])
+
+    @staticmethod
+    def _extract_features(close, high, low, volume, t):
+        """提取 t 时刻的 7 维技术特征向量。"""
+        c = close[:t + 1]
+        v = volume[:t + 1]
+        h = high[:t + 1]
+        l = low[:t + 1]
+        rsi = FactorScorer._rsi_value(c)
+        macd_diff = FactorScorer._macd_diff(c)
+        ret5 = (c[-1] / c[-6] - 1) if len(c) >= 6 else 0.0
+        ret20 = (c[-1] / c[-21] - 1) if len(c) >= 21 else 0.0
+        rets = np.diff(c[-21:]) / c[-21:-1] if len(c) >= 22 else np.array([0.0])
+        volatility = float(np.std(rets)) if len(rets) > 0 else 0.0
+        avg_vol5 = np.mean(v[-6:-1]) if len(v) >= 6 else 0.0
+        volume_ratio = float(v[-1] / avg_vol5) if avg_vol5 > 0 else 1.0
+        high20 = np.max(h[-20:]) if len(h) >= 20 else np.max(h)
+        low20 = np.min(l[-20:]) if len(l) >= 20 else np.min(l)
+        price_position = float((c[-1] - low20) / (high20 - low20)) if high20 > low20 else 0.5
+        return [rsi, macd_diff, ret5, ret20, volatility, volume_ratio, price_position]
+
+    def train_predictor(self, klines):
+        """从历史K线自监督构建训练集，训练未来收益回归模型。"""
+        X, y = [], []
+        for kline in klines.values():
+            if kline is None or kline.empty or len(kline) < 40:
+                continue
+            close = kline["close"].values.astype(float)
+            high = kline["high"].values.astype(float)
+            low = kline["low"].values.astype(float)
+            volume = kline["volume"].values.astype(float)
+            # 对每个历史时点计算特征 + 未来5日收益标签
+            for t in range(30, len(close) - 6):
+                X.append(FactorScorer._extract_features(close, high, low, volume, t))
+                y.append((close[t + 5] / close[t] - 1))
+        if len(X) < 100:
+            self._predictor = None
+            self._pred_weight = 0.0
+            return False
+        X = np.array(X)
+        y = np.array(y)
+        model = GradientBoostingRegressor(n_estimators=100, max_depth=3, random_state=42)
+        model.fit(X, y)
+        self._predictor = model
+        self._pred_weight = min(0.3, len(X) / 20000)
+        logger.info("自监督预测器训练完成: %d 样本, 融合权重 %.2f", len(X), self._pred_weight)
+        return True
+
+    def _predict_return(self, kline):
+        """预测单只股票的未来收益期望（小数，如 0.03 = 3%）。"""
+        if self._predictor is None or kline is None or kline.empty or len(kline) < 30:
+            return 0.0
+        close = kline["close"].values.astype(float)
+        high = kline["high"].values.astype(float)
+        low = kline["low"].values.astype(float)
+        volume = kline["volume"].values.astype(float)
+        feat = FactorScorer._extract_features(close, high, low, volume, len(close) - 1)
+        return float(self._predictor.predict([feat])[0])
+
     def score_stocks(self, stock_signals, quotes_map=None, top=10):
         """对信号扫描结果打分排名（批量获取基本面，避免 N+1）。"""
         # 批量获取基本面数据（一次全市场请求，1分钟内缓存）
         codes = list(stock_signals.keys())
         fin_batch = df.get_financial_data_batch(codes)
+        # 第一阶段：收集 K 线（已缓存），训练自监督预测器
+        klines = {code: df.get_daily_kline(code) for code in codes}
+        self.train_predictor(klines)
+
         results = []
         for code, signals in stock_signals.items():
             # 从 data_fetcher 缓存获取K线（已被 scanner 预热过）
-            kline = df.get_daily_kline(code)
+            kline = klines.get(code)
             fin = fin_batch.get(code, {})
             scores = {}
             scores["momentum"] = self._calc_momentum(kline)
@@ -117,6 +219,10 @@ class FactorScorer:
             if self._ml_model is not None:
                 ml_prob = self._predict_hit_prob(signals)
                 total = total * (1 - self._ml_weight) + ml_prob * 100 * self._ml_weight
+            # 自监督预测：预测未来收益期望，融合到总分（收益 +5% 映射 +25 分）
+            if self._predictor is not None:
+                pred = self._predict_return(kline)
+                total = total * (1 - self._pred_weight) + (50 + pred * 500) * self._pred_weight
 
             name = code
             price = 0
