@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>A-Quant 量化分析</title>
-<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+<script src="/static/echarts.min.js"></script>
 <style>
 :root{--bg:#0f0f23;--card:#1a1a2e;--card2:#16213e;--bd:#2a2a4a;--tx:#e8e8f0;--sub:#9ca3af;--mu:#6b7280;--pr:#e94560;--ac:#0f3460;--ok:#10b981;--er:#e74c3c;--wn:#f59e0b;--inf:#3b82f6;--r:8px}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -301,7 +301,7 @@ function doScan(){
 }
 
 function renderSignalStats(stats){
-  var h='',order=['MACD金叉','均线突破','放量突破','RSI超卖','KDJ金叉','布林收口'];
+  var h='',order=['MACD金叉','均线突破','放量突破','RSI超卖','KDJ金叉','布林收口','MACD底背离','突破新高','量价齐升','乖离率超跌反弹'];
   order.forEach(function(name){
     if(typeof stats[name]!=='undefined'){
       h+='<div class="card" style="text-align:center"><div class="stat-num" style="color:'+(stats[name]>0?'var(--pr)':'var(--sub)')+'">'+stats[name]+'</div><div class="stat-lbl">'+esc(name)+'</div></div>';
@@ -352,18 +352,26 @@ function renderHitChart(hist){
   });
 }
 
+var _factorNames={momentum:'动量',value:'价值',quality:'质量',sentiment:'情绪',technical:'技术',volatility:'波动率',fund_flow:'资金流',turnover:'换手率'};
+
 function renderWeightChart(weights){
   var dom=$('weightChart');
   if(_charts.weight)_charts.weight.dispose();
   if(typeof echarts==='undefined')return;
   _charts.weight=echarts.init(dom);
-  var data=[];
-  for(var k in weights)data.push({name:k,value:Math.round(weights[k]*100)});
+  var names=[],vals=[];
+  for(var k in weights){
+    names.push(_factorNames[k]||k);
+    vals.push(Number((weights[k]*100).toFixed(1)));
+  }
   _charts.weight.setOption({
-    tooltip:{formatter:function(p){return p.name+': '+p.value+'%'}},
-    series:[{type:'pie',radius:['45%','75%'],data:data,
-      label:{formatter:function(p){return p.name+'\n'+p.value+'%'},fontSize:11,color:'#e8e8f0'},
-      itemStyle:{borderColor:'#1a1a2e',borderWidth:2}}]
+    tooltip:{trigger:'axis',formatter:function(p){return p[0].name+': '+p[0].value+'%'}},
+    grid:{left:80,right:30,top:10,bottom:30},
+    xAxis:{type:'value',max:30,axisLabel:{fontSize:10,color:'#9ca3af',formatter:'{value}%'}},
+    yAxis:{type:'category',data:names,axisLabel:{fontSize:11,color:'#e8e8f0'}},
+    series:[{type:'bar',data:vals,barWidth:14,
+      itemStyle:{color:'#e94560',borderRadius:[0,4,4,0]},
+      label:{show:true,position:'right',fontSize:10,color:'#9ca3af',formatter:'{c}%'}}]
   });
 }
 
@@ -403,14 +411,6 @@ function doEvaluate(){
 }
 
 // ── Tab 3: 关注列表 ──
-function loadWatchlist(){
-  fetch('/api/watchlist').then(function(r){return r.json()}).then(function(d){
-    if(!d.success)return;
-    _watchlist=d.stocks||[];
-    renderWatchlist();
-  });
-}
-
 function renderWatchlist(){
   if(!_watchlist.length){$('wlList').innerHTML='<div class="emp">暂无关注</div>';return}
   var h='<table class="tbl"><thead><tr><th>代码</th><th>名称</th><th>添加日期</th><th>操作</th></tr></thead><tbody>';
@@ -508,13 +508,22 @@ function openStockModal(code,name){
       var chart=echarts.init(dom); _charts.smChart=chart;
       var dates=d.kline.map(function(k){return k.date.slice(5)});
       var kdata=d.kline.map(function(k){return [k.open,k.close,k.low,k.high]});
+      var ma5=d.kline.map(function(k){return k.ma5});
+      var ma10=d.kline.map(function(k){return k.ma10});
+      var ma20=d.kline.map(function(k){return k.ma20});
       chart.setOption({
         tooltip:{trigger:'axis',axisPointer:{type:'cross'}},
-        grid:{left:65,right:15,top:10,bottom:40},
+        legend:{data:['MA5','MA10','MA20'],textStyle:{color:'#9ca3af',fontSize:10},top:0},
+        grid:{left:65,right:15,top:30,bottom:40},
         xAxis:{type:'category',data:dates,axisLabel:{fontSize:9,color:'#9ca3af'}},
         yAxis:{type:'value',axisLabel:{fontSize:10,color:'#9ca3af'},splitLine:{lineStyle:{color:'#2a2a4a'}}},
-        series:[{type:'candlestick',data:kdata,
-          itemStyle:{color:'#ff6b81',color0:'#10b981',borderColor:'#ff6b81',borderColor0:'#10b981'}}]
+        series:[
+          {type:'candlestick',data:kdata,
+            itemStyle:{color:'#ff6b81',color0:'#10b981',borderColor:'#ff6b81',borderColor0:'#10b981'}},
+          {name:'MA5',type:'line',data:ma5,smooth:true,showSymbol:false,lineStyle:{width:1,color:'#f59e0b'}},
+          {name:'MA10',type:'line',data:ma10,smooth:true,showSymbol:false,lineStyle:{width:1,color:'#3b82f6'}},
+          {name:'MA20',type:'line',data:ma20,smooth:true,showSymbol:false,lineStyle:{width:1,color:'#a855f7'}}
+        ]
       });
     }
   });
@@ -530,12 +539,18 @@ function toggleAutoRefresh() {
   _autoRefresh = !_autoRefresh;
   var btn = document.getElementById('btnAuto');
   if (_autoRefresh) {
+    // 交易时段 5 秒刷新，非交易时段 30 秒（减少无效请求）
+    var now = new Date();
+    var t = now.getHours() * 60 + now.getMinutes();
+    var day = now.getDay();
+    var trading = day !== 0 && day !== 6 && ((t >= 9*60+25 && t <= 11*60+35) || (t >= 12*60+55 && t <= 15*60+5));
+    var interval = trading ? 5000 : 30000;
+    btn.textContent = '自动: ' + (interval / 1000) + 's';
     btn.style.borderColor = 'var(--ok)'; btn.style.color = 'var(--ok)';
-    btn.textContent = '自动: 3s';
     _refreshTimer = setInterval(function () {
       if (_tab === 0) { refreshDashboard(); refreshBreadth(); }
       if (_tab === 3) refreshWatchQuotes();
-    }, 3000);
+    }, interval);
   } else {
     btn.style.borderColor = 'var(--mu)'; btn.style.color = 'var(--mu)';
     btn.textContent = '自动: 关';
@@ -556,6 +571,11 @@ refreshBreadth();
 loadConcepts();
 loadWatchlist();
 toggleAutoRefresh();
+
+// 窗口缩放时自适应所有图表
+window.addEventListener('resize', function(){
+  for(var k in _charts){ if(_charts[k] && _charts[k].resize) _charts[k].resize(); }
+});
 </script>
 </body>
 </html>

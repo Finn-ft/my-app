@@ -26,6 +26,9 @@ _learner = LearningEngine()
 # 限流
 _login_attempts = defaultdict(list)
 
+# 扫描结果缓存（避免 60 秒内重复扫描重复拉 K 线）
+_scan_cache = {}
+
 # 公开路径
 PUBLIC_PATHS = {"/login", "/api/login", "/api/logout"}
 
@@ -118,6 +121,20 @@ def api_scan():
     pool = request.args.get("pool", "hs300")
     custom = request.args.get("codes", "")
     fast_mode = request.args.get("fast", "1") == "1"
+    try:
+        top_n = int(request.args.get("top", "10"))
+    except (TypeError, ValueError):
+        top_n = 10
+
+    # 60 秒内相同参数直接返回缓存，避免重复拉 K 线
+    cache_key = f"{pool}|{custom}|{fast_mode}|{top_n}"
+    cached = _scan_cache.get(cache_key)
+    if cached and time.time() - cached["time"] < 60:
+        return jsonify(cached["data"])
+
+    # 同步 learner 学到的因子权重到打分器，并用历史数据训练 ML 模型
+    _scorer.weights = _learner.model["weights"]
+    _scorer.train_ml(_learner.history)
 
     if pool == "custom" and custom:
         codes = [c.strip() for c in custom.split(",") if c.strip()]
@@ -132,25 +149,32 @@ def api_scan():
     results = _scanner.scan_batch(filtered)
     quotes = df.get_realtime_quotes(list(results.keys())[:200])
     quotes_map = {q["code"]: q for q in quotes}
-    top_n = int(request.args.get("top", "10"))
     recommendations = _scorer.score_stocks(results, quotes_map, top=top_n)
 
     signal_stats = {}
     for sig, label in [("macd_golden","MACD金叉"),("ma_breakout","均线突破"),
                        ("rsi_oversold","RSI超卖"),("boll_squeeze","布林收口"),
-                       ("volume_breakout","放量突破"),("kdj_golden","KDJ金叉")]:
+                       ("volume_breakout","放量突破"),("kdj_golden","KDJ金叉"),
+                       ("macd_divergence","MACD底背离"),("new_high_breakout","突破新高"),
+                       ("volume_price_rise","量价齐升"),("bias_rebound","乖离率超跌反弹")]:
         signal_stats[label] = sum(1 for s in results.values() if sig in s)
 
     if recommendations:
         _learner.track_recommendations(recommendations)
 
-    return jsonify({
+    result = {
         "success": True, "pool": pool,
         "total_available": len(codes), "total_scanned": len(filtered),
         "signals_found": len(results), "signal_stats": signal_stats,
         "recommendations": recommendations,
         "scanned_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-    })
+    }
+    # 限制缓存条目数，超限淘汰最旧，防止内存无界增长
+    if len(_scan_cache) >= 50:
+        oldest = min(_scan_cache, key=lambda k: _scan_cache[k]["time"])
+        del _scan_cache[oldest]
+    _scan_cache[cache_key] = {"time": time.time(), "data": result}
+    return jsonify(result)
 
 
 # ── 学习看板 ──
@@ -312,13 +336,22 @@ def stock_detail(code):
         kline = df.get_daily_kline(code, days=60)
         kline_data = []
         if not kline.empty:
-            for _, row in kline.tail(60).iterrows():
-                kline_data.append({
-                    "date": str(row["date"])[:10],
-                    "open": float(row["open"]), "close": float(row["close"]),
-                    "high": float(row["high"]), "low": float(row["low"]),
-                    "volume": int(row["volume"]) if "volume" in row else 0,
-                })
+            import pandas as pd
+            kdf = kline.tail(60).copy()
+            kdf["date"] = pd.to_datetime(kdf["date"]).dt.strftime("%Y-%m-%d")
+            # 计算均线指标（前几根为 NaN，序列化时转 None）
+            kdf["ma5"] = kdf["close"].rolling(5).mean().round(2)
+            kdf["ma10"] = kdf["close"].rolling(10).mean().round(2)
+            kdf["ma20"] = kdf["close"].rolling(20).mean().round(2)
+            kdf = kdf[["date", "open", "close", "high", "low", "volume", "ma5", "ma10", "ma20"]]
+            kdf = kdf.where(pd.notnull(kdf), None)
+            kline_data = kdf.to_dict("records")
+            for d in kline_data:
+                d["open"] = float(d["open"])
+                d["close"] = float(d["close"])
+                d["high"] = float(d["high"])
+                d["low"] = float(d["low"])
+                d["volume"] = int(d["volume"]) if d["volume"] is not None else 0
         return jsonify({"success": True, "quote": quote, "kline": kline_data})
     except Exception:
         return jsonify({"success": False, "error": "获取失败"}), 500
