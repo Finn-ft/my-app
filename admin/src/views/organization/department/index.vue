@@ -55,8 +55,8 @@
           <ElTableColumn label="操作" width="200" align="center" fixed="right">
             <template #default="{ row }">
               <ElButton link type="primary" @click="handleAdd(row.id)">新增</ElButton>
-              <ElButton link type="primary" @click="handleEdit(row)">编辑</ElButton>
-              <ElButton link type="danger" @click="handleDelete(row)">删除</ElButton>
+              <ElButton link type="primary" @click="handleEdit(row as Department)">编辑</ElButton>
+              <ElButton link type="danger" @click="handleDelete(row as Department)">删除</ElButton>
             </template>
           </ElTableColumn>
         </ElTable>

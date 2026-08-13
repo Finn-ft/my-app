@@ -38,9 +38,9 @@
           <ElTableColumn prop="createTime" label="创建时间" width="180" />
           <ElTableColumn label="操作" width="250" align="center" fixed="right">
             <template #default="{ row }">
-              <ElButton link type="primary" @click="handleEdit(row)">编辑</ElButton>
-              <ElButton link type="primary" @click="handleAssignPermissions(row)">分配权限</ElButton>
-              <ElButton link type="danger" @click="handleDelete(row)">删除</ElButton>
+              <ElButton link type="primary" @click="handleEdit(row as RoleItem)">编辑</ElButton>
+              <ElButton link type="primary" @click="handleAssignPermissions(row as RoleItem)">分配权限</ElButton>
+              <ElButton link type="danger" @click="handleDelete(row as RoleItem)">删除</ElButton>
             </template>
           </ElTableColumn>
         </ElTable>

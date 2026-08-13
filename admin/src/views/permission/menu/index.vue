@@ -68,15 +68,15 @@
                 v-model="row.isShow"
                 :active-value="1"
                 :inactive-value="0"
-                @change="handleStatusChange(row)"
+                @change="handleStatusChange(row as MenuItem)"
               />
             </template>
           </ElTableColumn>
           <ElTableColumn label="操作" width="200" align="center" fixed="right">
             <template #default="{ row }">
               <ElButton link type="primary" @click="handleAdd(row.id)">新增</ElButton>
-              <ElButton link type="primary" @click="handleEdit(row)">编辑</ElButton>
-              <ElButton link type="danger" @click="handleDelete(row)">删除</ElButton>
+              <ElButton link type="primary" @click="handleEdit(row as MenuItem)">编辑</ElButton>
+              <ElButton link type="danger" @click="handleDelete(row as MenuItem)">删除</ElButton>
             </template>
           </ElTableColumn>
         </ElTable>

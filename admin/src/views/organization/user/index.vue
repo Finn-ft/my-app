@@ -94,7 +94,7 @@
                     v-model="row.status"
                     :active-value="1"
                     :inactive-value="0"
-                    @change="handleStatusChange(row)"
+                    @change="handleStatusChange(row as AdminUser)"
                   />
                 </template>
               </ElTableColumn>
