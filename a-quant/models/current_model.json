@@ -11,7 +11,7 @@
   },
   "signal_bonus": 8,
   "window_days": 60,
-  "version": 2,
+  "version": 3,
   "created": "2026-08-13 11:35",
   "performance": {
     "hit_rate": 0.52,

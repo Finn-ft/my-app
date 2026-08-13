@@ -236,7 +236,7 @@ def get_financial_data_batch(codes=None):
             c = str(row["code"])[-6:]
             result[c] = {
                 "pe": float(row.get("pe_ttm", 0) or 0),
-                "pb": 0,  # 腾讯行情无PB
+                "pb": float(row.get("pn", 0) or 0),  # pn 字段即市净率
                 "total_mv": float(row.get("zsz", 0) or 0),
                 "float_mv": float(row.get("ltsz", 0) or 0),
                 "turnover_rate": float(row.get("hsl", 0) or 0),
