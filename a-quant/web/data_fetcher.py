@@ -140,17 +140,14 @@ def prefilter_candidates(codes, max_candidates=120):
         return codes[:max_candidates]
     try:
         target = set(str(c).zfill(6) for c in codes)
-        active = []
-        for _, row in spot.iterrows():
-            c = str(row["code"]).zfill(6)
-            if c not in target:
-                continue
-            zdf = abs(float(row.get("zdf", 0) or 0))
-            pe = float(row.get("pe_ttm", 0) or 0)
-            if zdf >= 0.5 and 0 < pe < 500:
-                active.append((c, zdf))
-        active.sort(key=lambda x: x[1], reverse=True)
-        filtered = [c for c, _ in active[:max_candidates]]
+        # 向量化：先过滤目标子集，再用布尔索引筛选活跃股（避免遍历全市场）
+        codes_series = spot["code"].astype(str).str[-6:]
+        sub = spot[codes_series.isin(target)].copy()
+        sub["zdf_num"] = pd.to_numeric(sub["zdf"], errors="coerce").abs()
+        sub["pe_num"] = pd.to_numeric(sub["pe_ttm"], errors="coerce")
+        active = sub[(sub["zdf_num"] >= 0.5) & (sub["pe_num"] > 0) & (sub["pe_num"] < 500)]
+        active = active.sort_values("zdf_num", ascending=False).head(max_candidates)
+        filtered = active["code"].astype(str).str[-6:].tolist()
         logger.info("预筛选: %d → %d 只活跃股", len(codes), len(filtered))
         return filtered if filtered else codes[:max_candidates]
     except Exception as e:
@@ -161,10 +158,11 @@ def prefilter_candidates(codes, max_candidates=120):
 # ── 行情数据 ──
 
 def _get_spot_cached():
-    """获取腾讯全市场行情（带缓存，交易时段5秒有效）。"""
+    """获取腾讯全市场行情（带缓存，交易时段30秒有效）。"""
     global _spot_df_cache, _spot_cache_time
     now = time.time()
-    _ttl = 5 if _is_trading_time() else 60
+    # 全市场行情拉取本身需数秒，TTL 若过短会导致缓存永远无法命中
+    _ttl = 30 if _is_trading_time() else 120
     if _spot_df_cache is not None and now - _spot_cache_time < _ttl:
         return _spot_df_cache
     try:
@@ -191,24 +189,26 @@ def get_realtime_quotes(codes):
 
     spot = _get_spot_cached()
     quotes = []
-    if spot is not None:
+    if spot is not None and not spot.empty:
         try:
-            for _, row in spot.iterrows():
-                c = str(row["code"]).zfill(6)
-                if c in target:
-                    import pandas as _pd
-                    raw_name = row.get("name", "")
-                    name = str(raw_name) if _pd.notna(raw_name) and raw_name else _name_cache.get(c, "")
-                    quotes.append({
-                        "code": c,
-                        "name": name if name else c,
-                        "price": float(row.get("zxj", 0) or 0),
-                        "change_pct": float(row.get("zdf", 0) or 0),
-                        "volume": float(row.get("volume", 0) or 0),
-                        "turnover": float(row.get("turnover", 0) or 0),
-                        "pe": float(row.get("pe_ttm", 0) or 0),
-                    })
-                    target.discard(c)
+            import pandas as _pd
+            # 向量化：先按代码列过滤出目标子集，再遍历（避免遍历全市场数千行）
+            codes_series = spot["code"].astype(str).str[-6:]
+            sub = spot[codes_series.isin(target)]
+            for _, row in sub.iterrows():
+                c = str(row["code"])[-6:]
+                raw_name = row.get("name", "")
+                name = str(raw_name) if _pd.notna(raw_name) and raw_name else _name_cache.get(c, "")
+                quotes.append({
+                    "code": c,
+                    "name": name if name else c,
+                    "price": float(row.get("zxj", 0) or 0),
+                    "change_pct": float(row.get("zdf", 0) or 0),
+                    "volume": float(row.get("volume", 0) or 0),
+                    "turnover": float(row.get("turnover", 0) or 0),
+                    "pe": float(row.get("pe_ttm", 0) or 0),
+                })
+                target.discard(c)
         except Exception as e:
             logger.warning("行情筛选失败: %s", str(e)[:80])
 
@@ -229,14 +229,20 @@ def get_financial_data_batch(codes=None):
             return spot
         target = set(str(c).zfill(6) for c in codes)
         result = {}
-        for _, row in spot.iterrows():
-            c = str(row["code"]).zfill(6)
-            if c in target:
-                result[c] = {
-                    "pe": float(row.get("pe_ttm", 0) or 0),
-                    "pb": 0,  # 腾讯行情无PB
-                    "total_mv": float(row.get("zsz", 0) or 0),
-                }
+        # 向量化：只遍历匹配的目标子集，并补充换手率/资金流等字段
+        codes_series = spot["code"].astype(str).str[-6:]
+        sub = spot[codes_series.isin(target)]
+        for _, row in sub.iterrows():
+            c = str(row["code"])[-6:]
+            result[c] = {
+                "pe": float(row.get("pe_ttm", 0) or 0),
+                "pb": 0,  # 腾讯行情无PB
+                "total_mv": float(row.get("zsz", 0) or 0),
+                "float_mv": float(row.get("ltsz", 0) or 0),
+                "turnover_rate": float(row.get("hsl", 0) or 0),
+                "fund_flow": float(row.get("zljlr", 0) or 0),
+                "volume_ratio": float(row.get("lb", 0) or 0),
+            }
         return result
     except Exception as e:
         logger.warning("基本面筛选失败: %s", str(e)[:80])
@@ -261,7 +267,11 @@ def get_daily_kline(code, days=120):
     cache_file = CACHE_DIR / f"{code}_{days}.parquet"
     if cache_file.exists():
         try:
-            if time.time() - os.path.getmtime(cache_file) < 14400:
+            # 交易时段盘中今日bar会持续更新，用短TTL；非交易时段当天有效
+            mtime = datetime.fromtimestamp(os.path.getmtime(cache_file))
+            age = (datetime.now() - mtime).total_seconds()
+            ttl = 1800 if _is_trading_time() else 86400
+            if age < ttl:
                 df = pd.read_parquet(cache_file)
                 _kline_cache[cache_key] = df
                 return df.copy()
@@ -312,13 +322,13 @@ def fetch_klines_concurrent(codes, days=120, max_workers=12):
 # ── 指数数据 ──
 
 def get_index_realtime():
-    """获取三大指数实时行情（腾讯接口，交易时段每次实时请求，非交易时段5分钟缓存）。"""
+    """获取三大指数实时行情（腾讯接口，交易时段3秒缓存，非交易时段5分钟缓存）。"""
     global _index_cache, _index_cache_time
     now = time.time()
-    # 非交易时段用缓存，交易时段每次拉最新（腾讯API仅0.2s）
-    if not _is_trading_time():
-        if _index_cache is not None and now - _index_cache_time < 300:
-            return _index_cache
+    # 交易时段 3 秒缓存（避免前端自动刷新频繁实时请求），非交易时段 5 分钟缓存
+    ttl = 3 if _is_trading_time() else 300
+    if _index_cache is not None and now - _index_cache_time < ttl:
+        return _index_cache
     try:
         import requests as _requests
         url = "http://qt.gtimg.cn/q=sh000001,sz399001,sz399006,sh000688,bj899050"
@@ -445,13 +455,15 @@ def get_market_turnover():
 
 
 def warmup():
-    """后台预热：加载指数和成分股数据。"""
+    """后台预热：加载指数、成分股和全市场行情数据。"""
     import threading
     def _warm():
         try:
             logger.info("预热开始...")
             get_index_realtime()
             get_index_constituents("hs300")
+            _get_spot_cached()  # 预加载全市场行情，避免首次 overview/scan 慢
+            get_hot_concepts()  # 预加载概念板块（东财接口较慢，放最后）
             logger.info("预热完成")
         except Exception:
             pass

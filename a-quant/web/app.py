@@ -75,4 +75,6 @@ if __name__ == "__main__":
     print("  A-Quant 股票量化分析系统  v1.0")
     print(f"  本机访问 → http://127.0.0.1:{port}")
     print("=" * 50)
+    import data_fetcher
+    data_fetcher.warmup()  # 后台预加载指数+成分股，减少首次访问延迟
     app.run(host=host, port=port, debug=False, threaded=True)
