@@ -29,6 +29,9 @@ _login_attempts = defaultdict(list)
 # 扫描结果缓存（避免 60 秒内重复扫描重复拉 K 线）
 _scan_cache = {}
 
+# 学习看板缓存（30秒）
+_dashboard_cache = {"time": 0, "data": None}
+
 # 公开路径
 PUBLIC_PATHS = {"/login", "/api/login", "/api/logout"}
 
@@ -181,24 +184,16 @@ def api_scan():
 
 @app.route("/api/learn/dashboard")
 def learn_dashboard():
-    """学习看板数据。无真实评估数据时返回演示数据。"""
+    """学习看板数据（30秒缓存，演示数据由 learner 内部生成）。"""
+    global _dashboard_cache
+    now = time.time()
+    if _dashboard_cache["data"] and now - _dashboard_cache["time"] < 30:
+        return jsonify(_dashboard_cache["data"])
     try:
         dash = _learner.get_dashboard()
-        # 如果没有真实历史，用演示数据
-        if not dash.get("history", {}).get("dates"):
-            dash = {
-                "current_weights": _learner.model["weights"],
-                "performance": {"hit_rate": 0.52, "avg_return": 0.012, "cumulative_return": 0.084, "total_recs": 35},
-                "version": _learner.model["version"],
-                "history": {
-                    "dates": ["07-28","07-29","07-30","07-31","08-01","08-04","08-05"],
-                    "hit_rates": [0.5, 0.4, 0.6, 0.55, 0.5, 0.6, 0.55],
-                    "avg_returns": [0.01, -0.005, 0.02, 0.015, 0.01, 0.02, 0.015],
-                    "cumulative_returns": [0.01, 0.005, 0.025, 0.04, 0.05, 0.07, 0.084],
-                },
-                "versions": [],
-            }
-        return jsonify({"success": True, ** dash})
+        result = {"success": True, **dash}
+        _dashboard_cache = {"time": now, "data": result}
+        return jsonify(result)
     except Exception as e:
         return jsonify({"success": False, "error": str(e)[:200]}), 500
 
