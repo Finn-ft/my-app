@@ -1,0 +1,54 @@
+<svg width="600" height="360" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#1a1a2e"/>
+      <stop offset="100%" style="stop-color:#0f0f1a"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#d4a843"/>
+      <stop offset="50%" style="stop-color:#f5d78c"/>
+      <stop offset="100%" style="stop-color:#b8942e"/>
+    </linearGradient>
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="2" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <!-- 背景 -->
+  <rect width="600" height="360" rx="12" fill="url(#bg)"/>
+
+  <!-- 外边框 -->
+  <rect x="12" y="12" width="576" height="336" rx="8" fill="none" stroke="url(#gold)" stroke-width="1" opacity="0.6"/>
+
+  <!-- 内侧装饰框 -->
+  <rect x="22" y="22" width="556" height="316" rx="6" fill="none" stroke="url(#gold)" stroke-width="0.5" opacity="0.3"/>
+
+  <!-- 左侧竖线分割 -->
+  <line x1="220" y1="40" x2="220" y2="320" stroke="url(#gold)" stroke-width="0.5" opacity="0.4"/>
+
+  <!-- ===== 左侧：姓名区域 ===== -->
+  <text x="110" y="155" text-anchor="middle" font-family="KaiTi, STKaiti, serif" font-size="72" fill="url(#gold)" filter="url(#glow)" font-weight="bold">神</text>
+
+  <!-- 名下面的装饰线 -->
+  <line x1="70" y1="175" x2="150" y2="175" stroke="url(#gold)" stroke-width="0.8" opacity="0.5"/>
+
+  <!-- ===== 右侧：公司和联系信息 ===== -->
+  <text x="410" y="120" text-anchor="middle" font-family="KaiTi, STKaiti, serif" font-size="28" fill="url(#gold)" filter="url(#glow)" letter-spacing="8">姚 家 集 团</text>
+
+  <line x1="280" y1="140" x2="540" y2="140" stroke="url(#gold)" stroke-width="0.6" opacity="0.4"/>
+
+  <!-- 联系方式 -->
+  <text x="410" y="190" text-anchor="middle" font-family="Georgia, serif" font-size="16" fill="#c0a060" letter-spacing="2">Tel: 15618510045</text>
+
+  <text x="410" y="220" text-anchor="middle" font-family="Georgia, serif" font-size="13" fill="#8a7a50" letter-spacing="1">yaojiagroup.cn</text>
+
+  <text x="410" y="255" text-anchor="middle" font-family="Georgia, serif" font-size="13" fill="#8a7a50" letter-spacing="1">shen@yaojiagroup.cn</text>
+
+  <!-- 口号 -->
+  <line x1="300" y1="278" x2="520" y2="278" stroke="url(#gold)" stroke-width="0.5" opacity="0.3"/>
+  <text font-family="KaiTi, STKaiti, serif" font-size="15" fill="#a08840" letter-spacing="4">
+    <tspan x="410" y="305" text-anchor="middle">德厚载物 · 信立天下</tspan>
+  </text>
+
+</svg>

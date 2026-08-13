@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title id="pageTitle">分析方法</title>
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/echarts.min.js"></script>
+</head>
+<body>
+
+<div class="method-topbar">
+  <a href="/" class="back-btn">&larr; 返回主页</a>
+  <span class="method-title" id="methodTitle">分析方法</span>
+  <span class="data-badge no-data" id="dataBadge">无数据</span>
+</div>
+
+<div class="method-layout">
+  <!-- 左侧参数面板 -->
+  <div class="method-params">
+    <div class="params-header">
+      <h3>参数配置</h3>
+    </div>
+    <div class="params-preset-row">
+      <select id="presetSel" onchange="loadPresetFromServer(this.value)"><option value="">-- 预设 --</option></select>
+      <button class="btn-sm" onclick="doSavePreset()" style="background:var(--ok)">存</button>
+      <button class="btn-sm" onclick="doDeletePreset()" style="background:var(--er);color:#fff">删</button>
+    </div>
+    <div id="paramsForm"></div>
+    <button class="execute-btn" id="executeBtn" disabled>执行分析</button>
+    <div class="no-data-warning" id="noDataWarning">
+      暂无数据。请<a href="/">返回主页</a>上传文件。
+    </div>
+  </div>
+
+  <!-- 中央结果区 -->
+  <div class="method-results">
+    <div class="result-placeholder" id="emptyState">
+      <div class="placeholder-icon">+</div>
+      <div>配置参数后点击"执行分析"查看结果</div>
+    </div>
+    <div class="sp" id="sp"></div>
+    <div id="rs"></div>
+  </div>
+</div>
+
+<script src="/static/app.js"></script>
+<script>
+// ── 方法页初始化 ──
+var METHOD_NAME = window.location.pathname.replace('/method/', '').replace(/\/$/, '');
+var METHOD_LABEL = LABELS_MAP[METHOD_NAME] || METHOD_NAME;
+
+document.getElementById('methodTitle').textContent = METHOD_LABEL;
+document.getElementById('pageTitle').textContent = METHOD_LABEL + ' - 数据分析工具';
+
+(function init() {
+  initSession().then(function (d) {
+    if (d.hasData) {
+      var badge = document.getElementById('dataBadge');
+      badge.textContent = d.fileName + ' | ' + d.rowCount.toLocaleString() + '行';
+      badge.className = 'data-badge has-data';
+      document.getElementById('noDataWarning').style.display = 'none';
+      loadSession().then(function () {
+        renderMethodForm();
+      });
+    } else {
+      document.getElementById('noDataWarning').style.display = 'block';
+      document.getElementById('executeBtn').disabled = true;
+    }
+  });
+  refreshPresets('presetSel');
+  bindResultFold(document.getElementById('rs'));
+})();
+
+// ── 渲染参数表单 ──
+function renderMethodForm() {
+  var cfg = MT[METHOD_NAME];
+  if (!cfg) {
+    document.getElementById('paramsForm').innerHTML = '<div style="padding:20px;color:var(--er);font-size:13px">不支持的分析方法: ' + esc(METHOD_NAME) + '</div>';
+    return;
+  }
+  var nn = nf().map(function (f) { return f.name; });
+  var cn = cf().map(function (f) { return f.name; });
+  var an = af();
+  if (!nn.length && an.length) nn = an.slice();
+  if (!cn.length && an.length) cn = an.slice();
+  document.getElementById('paramsForm').innerHTML = cfg.f(nn, cn, an);
+  document.getElementById('executeBtn').disabled = false;
+}
+
+// ── 执行分析 ──
+document.getElementById('executeBtn').onclick = function () {
+  var cfg = MT[METHOD_NAME];
+  if (!cfg) return;
+  var params = cfg.p();
+  var btn = document.getElementById('executeBtn');
+  btn.disabled = true; btn.textContent = '分析中...';
+  var sp = document.getElementById('sp'); sp.classList.add('on');
+  document.getElementById('rs').innerHTML = '';
+  document.getElementById('emptyState').style.display = 'none';
+
+  // R 脚本生成
+  if (METHOD_NAME.indexOf('r_') === 0) {
+    var rbody = JSON.stringify({ method: METHOD_NAME, params: params, fileName: g.fname });
+    fetch('/api/r-script', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: rbody }).then(function (r) { return r.json(); }).then(function (d) {
+      sp.classList.remove('on'); btn.disabled = false; btn.textContent = '执行分析';
+      if (!d.success) { document.getElementById('rs').innerHTML = '<div class="rb" style="border-left:4px solid var(--er)"><h3>生成失败</h3><p style="color:var(--er)">' + esc(d.error || '') + '</p></div>'; return; }
+      document.getElementById('rs').innerHTML = renderRScript(d);
+    }).catch(function (e) { sp.classList.remove('on'); btn.disabled = false; btn.textContent = '执行分析'; });
+    return;
+  }
+
+  var body = JSON.stringify({ sessionId: g.sid, method: METHOD_NAME, params: params, dataSource: { fields: af() } });
+  fetch('/api/analyze', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body }).then(function (r) { return r.json(); }).then(function (d) {
+    sp.classList.remove('on'); btn.disabled = false; btn.textContent = '执行分析';
+    if (!d.success) { document.getElementById('rs').innerHTML = '<div class="rb" style="border-left:4px solid var(--er)"><h3>分析失败</h3><p style="color:var(--er)">' + esc(d.error || '') + '</p></div>'; return; }
+    window.__lastRid = null;
+    var h = renderResult(d);
+    document.getElementById('rs').innerHTML = h;
+    document.getElementById('rs').innerHTML += '<div class="export-bar"><button onclick="exportData()">下载 Excel</button><button onclick="exportDataCSV()">CSV</button></div>';
+    setTimeout(function () { fetch('/api/history').then(function (r) { return r.json(); }).then(function (items) { if (items && items.length) window.__lastRid = items[0].id; }); }, 200);
+  }).catch(function (e) { sp.classList.remove('on'); btn.disabled = false; btn.textContent = '执行分析'; document.getElementById('rs').innerHTML = '<div class="rb" style="border-left:4px solid var(--er)"><h3>请求失败</h3><p style="color:var(--er)">' + esc(e.message) + '</p></div>'; });
+};
+
+// ── 预设 ──
+function loadPresetFromServer(name) {
+  if (!name) return;
+  _getPresets().then(function (ps) {
+    var p = ps[name]; if (!p) return;
+    if (!p.savedForm) return;
+    // 等表单渲染后再恢复值（延迟等待 MT 渲染完成）
+    setTimeout(function () {
+      var saved = p.savedForm;
+      // 恢复多选标签
+      for (var cid in saved.tags) {
+        if (!saved.tags[cid]) continue;
+        saved.tags[cid].forEach(function (v) { addT(cid, v); });
+      }
+      // 恢复 select/input 值
+      for (var fid in saved.values) {
+        var el = document.getElementById(fid);
+        if (el) { el.value = saved.values[fid]; }
+      }
+    }, 300);
+  });
+}
+function doSavePreset() {
+  var name = prompt('预设名称：'); if (!name) return;
+  var cfg = MT[METHOD_NAME]; var params = cfg ? cfg.p() : {};
+  // 保存完整表单状态，便于恢复
+  var savedForm = { tags: {}, values: {} };
+  // 收集所有多选标签
+  document.querySelectorAll('.tl').forEach(function (tl) {
+    var vals = [];
+    tl.querySelectorAll('.tg').forEach(function (tg) { vals.push(tg.getAttribute('data-v')); });
+    if (vals.length && tl.id) savedForm.tags[tl.id.replace('_t', '')] = vals;
+  });
+  // 收集所有 select/input 值
+  document.querySelectorAll('#paramsForm select, #paramsForm input').forEach(function (el) {
+    if (el.id && !el.id.endsWith('_s')) savedForm.values[el.id] = el.value;
+  });
+  fetch('/api/presets', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: name, method: METHOD_NAME, params: params, savedForm: savedForm })
+  }).then(function (r) { return r.json(); }).then(function (d) {
+    if (d.success) { refreshPresets(); alert('已保存预设: ' + name); } else { alert('保存失败'); }
+  });
+}
+function doDeletePreset() {
+  var sel = document.getElementById('presetSel'); var name = sel.value;
+  if (!name) { alert('请先选择预设'); return; }
+  deletePreset(name);
+}
+</script>
+</body>
+</html>

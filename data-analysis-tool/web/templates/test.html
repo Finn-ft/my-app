@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><title>Test</title></head>
+<body>
+<h2>上传测试</h2>
+<input type="file" id="f" accept=".csv,.xlsx,.xls" onchange="t(this.files[0])">
+<div id="r"></div>
+<script>
+function t(file){
+  document.getElementById('r').textContent='uploading...';
+  var fd=new FormData();fd.append('file',file);
+  fetch('/api/upload',{method:'POST',body:fd}).then(function(resp){return resp.json()}).then(function(d){
+    if(!d.success){document.getElementById('r').textContent='FAIL: '+d.error;return}
+    document.getElementById('r').innerHTML='OK: '+d.rowCount+' rows, '+d.fields.length+' fields<br>';
+    d.fields.forEach(function(f){
+      document.getElementById('r').innerHTML+=f.name+' ('+f.kind+')<br>';
+    });
+  }).catch(function(e){document.getElementById('r').textContent='ERROR: '+e.message});
+}
+</script>
+</body></html>

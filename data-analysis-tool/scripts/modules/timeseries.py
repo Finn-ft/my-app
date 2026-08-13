@@ -45,6 +45,28 @@ class TimeseriesAnalyzer(BaseAnalyzer):
         charts.extend(result.get("charts", []))
         all_stats.update(result.get("stats", {}))
 
+        # ADF 平稳性检验：对所有数值字段逐字段检验平稳性
+        numeric_cols = [c for c in df.select_dtypes(include=[np.number]).columns
+                        if df[c].dropna().shape[0] >= 20]
+        stationary_count = 0
+        if numeric_cols:
+            try:
+                from statsmodels.tsa.stattools import adfuller
+            except ImportError:
+                adfuller = None
+            if adfuller is not None:
+                for col in numeric_cols:
+                    col_data = df[col].dropna()
+                    try:
+                        adf_result = adfuller(col_data.values, autolag='AIC')
+                        all_stats[f"{col}_adf_stat"] = float(adf_result[0])
+                        all_stats[f"{col}_adf_p"] = float(adf_result[1])
+                        if adf_result[1] < 0.05:
+                            stationary_count += 1
+                    except Exception:
+                        pass
+        all_stats["n_stationary"] = stationary_count
+
         return {"text": "\n".join(text_lines), "tables": tables, "charts": charts, "stats": all_stats}
 
     def _stl_decompose(self, series, params: dict) -> dict:

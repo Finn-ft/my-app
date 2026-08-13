@@ -4,3 +4,20 @@ dist/
 .env.local
 *.log
 .DS_Store
+
+# Python 编译产物
+__pycache__/
+*.pyc
+
+# 运行时缓存与数据
+*.parquet
+.claude/skills/data-analysis/web/history/
+.claude/skills/data-analysis/web/uploads/
+a-quant/models/kline_cache/
+data-analysis-tool/ngrok.exe
+
+# 凭据与探索脚本（含硬编码密码/会话令牌）
+docs/cookie*.txt
+docs/captcha_solver.py
+docs/login_explore.py
+docs/explore_all_modules.py

@@ -96,6 +96,12 @@ IF A SKILL APPLIES TO YOUR TASK, YOU DO NOT HAVE A CHOICE. YOU MUST USE IT.
 | `pm-operation-manual` | 操作手册、用户手册、使用说明 |
 | `delivery-plan` | 交付计划、实现全部功能、自动实现、连续实现 |
 | `finishing-branch` | 完成了、可以合并、提PR、分支完成、收尾 |
+| `prisma-migration` | 建表、改表、加字段、迁移、migration、schema改了、数据库改了、prisma migrate、生成迁移 |
+| `api-integration-check` | 对接接口、联调、前后端对齐、接口匹配、字段不一致、接口联调 |
+| `mock-sync` | 同步mock、mock数据、mock类型、更新mock、mock不对、mock过时 |
+| `error-boundary` | 检查异常、异常处理、try catch、错误处理、白屏、崩溃 |
+| `component-doc` | 组件文档、component doc、组件树、生成文档、页面结构 |
+| `data-analysis` | 数据分析、统计分析、方差分析、ANOVA、t检验、回归分析、相关性、聚类、异常检测、时间序列 |
 
 ### 红旗思维 — 以下想法意味着你在合理化跳过
 

@@ -6,6 +6,7 @@
 
 import numpy as np
 import matplotlib.pyplot as plt
+from scipy.stats import chi2 as chi2_dist
 from sklearn.decomposition import FactorAnalysis
 from sklearn.preprocessing import StandardScaler
 from modules.base import BaseAnalyzer
@@ -43,6 +44,36 @@ class FactorAnalyzer(BaseAnalyzer):
         # 标准化 + 因子分析
         scaler = StandardScaler()
         X_scaled = scaler.fit_transform(X_full)
+
+        # Bartlett's test of sphericity + KMO
+        bartlett_chi2 = None
+        bartlett_p = None
+        kmo = None
+        if n_valid > len(fields):
+            try:
+                # 相关矩阵
+                corr = np.corrcoef(X_scaled.T)
+                det_corr = np.linalg.det(corr)
+                if det_corr > 0:
+                    n = n_valid
+                    p = len(fields)
+                    chi2_val = -(n - 1 - (2 * p + 5) / 6) * np.log(det_corr)
+                    bartlett_df = p * (p - 1) / 2
+                    bartlett_chi2 = float(chi2_val)
+                    bartlett_p = float(1.0 - chi2_dist.cdf(chi2_val, bartlett_df))
+                # KMO
+                inv_corr = np.linalg.inv(corr)
+                r_sq = 0.0
+                p_sq = 0.0
+                for i in range(len(fields)):
+                    for j in range(len(fields)):
+                        if i != j:
+                            r_sq += corr[i, j] ** 2
+                            p_sq += (-inv_corr[i, j] / np.sqrt(inv_corr[i, i] * inv_corr[j, j])) ** 2
+                if r_sq + p_sq > 0:
+                    kmo = float(r_sq / (r_sq + p_sq))
+            except Exception as e:
+                self.warnings.append(f"Bartlett/KMO 检验执行失败: {e}")
 
         fa = FactorAnalysis(n_components=n_factors, random_state=42)
         fa.fit(X_scaled)
@@ -133,6 +164,9 @@ class FactorAnalyzer(BaseAnalyzer):
         stats = {
             "n_factors": n_factors,
             "n_variables": len(fields),
+            "bartlett_chi2": bartlett_chi2,
+            "bartlett_p": bartlett_p,
+            "kmo": kmo,
             "explained_variance": factor_var.tolist(),
             "explained_variance_ratio": ratio.tolist(),
             "loadings": loadings.tolist(),

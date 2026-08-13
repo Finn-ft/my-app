@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>数据分析工具 — 登录</title>
+<style>
+:root{--bg:#f5f6fa;--card:#fff;--bd:#e2e5ef;--tx:#2c3e50;--sub:#6b7280;--mu:#9ca3af;
+  --pr:#4f6ef7;--pl:#eef1fe;--er:#e74c3c;--ok:#10b981;--r:8px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  background:linear-gradient(135deg,#e8edf5 0%,#f0f3f8 40%,#edeff5 100%);
+  min-height:100vh;display:flex;align-items:center;justify-content:center}
+/* 登录卡片 */
+.lc{background:var(--card);border-radius:16px;padding:40px 36px;
+  width:380px;max-width:92vw;box-shadow:0 4px 24px rgba(0,0,0,.08),0 1px 4px rgba(0,0,0,.04);
+  border:1px solid var(--bd)}
+/* 头部 */
+.lh{text-align:center;margin-bottom:32px}
+.lh .lo{font-size:22px;font-weight:700;color:var(--pr)}
+.lh .lo i{font-style:normal;margin-right:2px}
+.lh .st{font-size:13px;color:var(--sub);margin-top:6px}
+/* 表单 */
+.fg{margin-bottom:18px}
+.fg label{display:block;font-size:13px;font-weight:600;color:var(--tx);margin-bottom:6px}
+.fg input{width:100%;padding:11px 14px;border:1.5px solid var(--bd);border-radius:8px;
+  font-size:14px;color:var(--tx);background:#fafbfd;transition:border-color .2s,box-shadow .2s}
+.fg input:focus{outline:none;border-color:var(--pr);box-shadow:0 0 0 3px rgba(79,110,247,.12);background:#fff}
+.fg input::placeholder{color:var(--mu)}
+/* 按钮 */
+.lb{display:block;width:100%;padding:12px;margin-top:26px;
+  background:var(--pr);color:#fff;border:none;border-radius:8px;
+  font-size:15px;font-weight:600;cursor:pointer;transition:opacity .15s,transform .1s}
+.lb:hover:not(:disabled){opacity:.92;transform:translateY(-1px)}
+.lb:active:not(:disabled){transform:translateY(0)}
+.lb:disabled{opacity:.55;cursor:not-allowed}
+/* 错误提示 */
+.err{display:none;margin-top:14px;padding:10px 14px;background:#fef2f2;border:1px solid #fecaca;
+  border-radius:8px;color:var(--er);font-size:13px;text-align:center;line-height:1.5}
+.err.show{display:block}
+/* 底部 */
+.lf{text-align:center;margin-top:20px;font-size:11px;color:var(--mu)}
+/* 动画 */
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.lc{animation:fadeIn .4s ease-out}
+</style>
+</head>
+<body>
+
+<div class="lc">
+  <div class="lh">
+    <div class="lo"><i>+</i>数据分析工具</div>
+    <div class="st">请登录以继续使用</div>
+  </div>
+
+  <div class="fg">
+    <label for="un">用户名</label>
+    <input type="text" id="un" placeholder="请输入用户名" autocomplete="username" onkeydown="if(event.key==='Enter')$('pw').focus()">
+  </div>
+
+  <div class="fg">
+    <label for="pw">密码</label>
+    <input type="password" id="pw" placeholder="请输入密码" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+  </div>
+
+  <button class="lb" id="btn" onclick="doLogin()">登 录</button>
+  <div class="err" id="err"></div>
+
+  <div class="lf">默认账号见 .env 配置文件</div>
+</div>
+
+<script>
+function $(id){return document.getElementById(id)}
+
+/** 执行登录 */
+function doLogin(){
+  var un=$('un').value.trim(), pw=$('pw').value;
+  if(!un){showErr('请输入用户名');$('un').focus();return}
+  if(!pw){showErr('请输入密码');$('pw').focus();return}
+
+  var btn=$('btn');
+  btn.disabled=true;btn.textContent='登录中...';$('err').classList.remove('show');
+
+  fetch('/api/login',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({username:un,password:pw})
+  }).then(function(r){return r.json()}).then(function(d){
+    if(d.success){
+      window.location.href='/';
+    }else{
+      showErr(d.error||'登录失败');
+      btn.disabled=false;btn.textContent='登 录';
+    }
+  }).catch(function(e){
+    showErr('网络请求失败，请检查服务是否启动');
+    btn.disabled=false;btn.textContent='登 录';
+  });
+}
+
+/** 显示错误信息 */
+function showErr(msg){
+  $('err').textContent=msg;$('err').classList.add('show');
+}
+</script>
+</body>
+</html>

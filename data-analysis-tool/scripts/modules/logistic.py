@@ -118,6 +118,61 @@ class LogisticAnalyzer(BaseAnalyzer):
         if len(unique_y) == 2:
             all_stats["auc"] = float(auc(*roc_curve(y, y_prob)[:2]) if len(np.unique(y_prob)) > 2 else 0.5)
 
+        # 补充 stats：各系数的系数、OR、p 值（Hessian 矩阵 Wald 检验）
+        try:
+            from scipy.stats import norm as _norm
+            n_classes = model.classes_.shape[0] if hasattr(model, 'classes_') else len(unique_y)
+            if n_classes == 2:
+                # 二元分类：用 Hessian 矩阵计算标准误，再做 Wald 检验
+                prob = model.predict_proba(X_scaled)[:, 1]
+                W_diag = np.clip(prob * (1 - prob), 1e-15, None)
+                X_design = np.column_stack([np.ones(X_scaled.shape[0]), X_scaled])
+                X_weighted = X_design * np.sqrt(W_diag)[:, np.newaxis]
+                H = X_weighted.T @ X_weighted
+                try:
+                    cov = np.linalg.inv(H)
+                except np.linalg.LinAlgError:
+                    cov = np.linalg.inv(H + 1e-8 * np.eye(H.shape[0]))
+                se = np.sqrt(np.maximum(np.diag(cov), 1e-15))
+                full_coef = np.concatenate([model.intercept_, model.coef_[0]])
+                wald = full_coef / se
+                p_vals = 2 * (1 - _norm.cdf(np.abs(wald)))
+                # 截距
+                all_stats["coef_intercept"] = float(model.intercept_[0])
+                all_stats["p_intercept"] = float(p_vals[0])
+                # 各特征
+                for i, name in enumerate(valid_indep):
+                    all_stats[f"coef_{name}"] = float(model.coef_[0][i])
+                    all_stats[f"or_{name}"] = float(np.exp(model.coef_[0][i]))
+                    all_stats[f"p_{name}"] = float(p_vals[i + 1])
+            else:
+                # 多分类：为每个类别分别存储系数、OR、p 值
+                class_labels = [str(c) for c in model.classes_]
+                for c_idx, c_label in enumerate(class_labels):
+                    y_bin = (y == c_idx).astype(int)
+                    try:
+                        all_stats[f"coef_{c_label}_intercept"] = float(model.intercept_[c_idx])
+                    except (IndexError, ValueError):
+                        pass
+                    for i, name in enumerate(valid_indep):
+                        try:
+                            all_stats[f"coef_{c_label}_{name}"] = float(model.coef_[c_idx][i])
+                            all_stats[f"or_{c_label}_{name}"] = float(np.exp(model.coef_[c_idx][i]))
+                            all_stats[f"p_{c_label}_{name}"] = float(self._wald_test(X_scaled, y_bin, model, i))
+                        except (IndexError, ValueError, Exception):
+                            pass
+        except Exception:
+            # 降级：Hessian 法失败时回退到简化 p 值
+            try:
+                all_stats["coef_intercept"] = float(model.intercept_[0])
+                all_stats["p_intercept"] = 1.0
+                for i, name in enumerate(valid_indep):
+                    all_stats[f"coef_{name}"] = float(model.coef_[0][i])
+                    all_stats[f"or_{name}"] = float(np.exp(model.coef_[0][i]))
+                    all_stats[f"p_{name}"] = float(self._wald_test(X_scaled, y, model, i))
+            except Exception:
+                pass
+
         # ROC 曲线
         try:
             if len(unique_y) == 2 and len(np.unique(y_prob)) > 2:

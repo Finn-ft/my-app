@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><title>Upload Test</title></head>
+<body>
+<h2>上传测试页</h2>
+<input type="file" id="f" onchange="t(this.files[0])">
+<div id="r" style="margin-top:10px;padding:10px;border:1px solid #ccc"></div>
+
+<script>
+function t(file){
+  var r=document.getElementById('r');
+  r.textContent='uploading: '+file.name+' ('+file.size+' bytes)...';
+  var fd=new FormData();fd.append('file',file);
+  fetch('/api/upload',{method:'POST',body:fd})
+  .then(function(resp){
+    r.textContent+=' status:'+resp.status;
+    return resp.json();
+  })
+  .then(function(d){
+    if(d.success){
+      r.innerHTML='OK: '+d.fileName+' | '+d.rowCount+' rows | '+d.fields.length+' fields<br>';
+      d.fields.forEach(function(f){r.innerHTML+=f.name+' ('+f.kind+')<br>'});
+    } else {
+      r.textContent='FAIL: '+d.error;
+    }
+  })
+  .catch(function(e){
+    r.textContent='NETWORK ERROR: '+e.message;
+  });
+}
+</script>
+</body></html>

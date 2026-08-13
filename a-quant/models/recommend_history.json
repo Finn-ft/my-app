@@ -1,0 +1,277 @@
+[
+  {
+    "date": "2026-08--1",
+    "evaluated": true,
+    "hit_rate": 0.4,
+    "avg_return": -0.01,
+    "stocks": []
+  },
+  {
+    "date": "2026-08-00",
+    "evaluated": true,
+    "hit_rate": 0.45,
+    "avg_return": -0.002,
+    "stocks": []
+  },
+  {
+    "date": "2026-08-01",
+    "evaluated": true,
+    "hit_rate": 0.5,
+    "avg_return": 0.006,
+    "stocks": []
+  },
+  {
+    "date": "2026-08-02",
+    "evaluated": true,
+    "hit_rate": 0.55,
+    "avg_return": 0.014,
+    "stocks": []
+  },
+  {
+    "date": "2026-08-03",
+    "evaluated": true,
+    "hit_rate": 0.6,
+    "avg_return": 0.022,
+    "stocks": []
+  },
+  {
+    "date": "2026-08-04",
+    "evaluated": true,
+    "hit_rate": 0.65,
+    "avg_return": 0.03,
+    "stocks": []
+  },
+  {
+    "date": "2026-08-05",
+    "stocks": [
+      {
+        "code": "301236",
+        "name": "301236",
+        "score": 72.8,
+        "signals": [
+          "macd_golden",
+          "ma_breakout",
+          "volume_breakout"
+        ],
+        "actual_return": 0.0809,
+        "hit": "True"
+      },
+      {
+        "code": "002920",
+        "name": "002920",
+        "score": 68.1,
+        "signals": [
+          "ma_breakout",
+          "volume_breakout"
+        ],
+        "actual_return": 0.0807,
+        "hit": "True"
+      },
+      {
+        "code": "000408",
+        "name": "000408",
+        "score": 67.7,
+        "signals": [
+          "ma_breakout",
+          "volume_breakout"
+        ],
+        "actual_return": 0.0314,
+        "hit": "True"
+      },
+      {
+        "code": "000630",
+        "name": "000630",
+        "score": 66.7,
+        "signals": [
+          "ma_breakout",
+          "volume_breakout"
+        ],
+        "actual_return": 0.0293,
+        "hit": "True"
+      },
+      {
+        "code": "002230",
+        "name": "002230",
+        "score": 65.2,
+        "signals": [
+          "ma_breakout"
+        ],
+        "actual_return": 0.0552,
+        "hit": "True"
+      },
+      {
+        "code": "300033",
+        "name": "300033",
+        "score": 64.4,
+        "signals": [
+          "ma_breakout",
+          "boll_squeeze"
+        ],
+        "actual_return": 0.0406,
+        "hit": "True"
+      },
+      {
+        "code": "001280",
+        "name": "001280",
+        "score": 63.6,
+        "signals": [
+          "ma_breakout",
+          "boll_squeeze"
+        ],
+        "actual_return": 0.0391,
+        "hit": "True"
+      },
+      {
+        "code": "300413",
+        "name": "300413",
+        "score": 62.1,
+        "signals": [
+          "ma_breakout"
+        ],
+        "actual_return": 0.0353,
+        "hit": "True"
+      },
+      {
+        "code": "600010",
+        "name": "600010",
+        "score": 60.9,
+        "signals": [
+          "ma_breakout",
+          "boll_squeeze"
+        ],
+        "actual_return": 0.0182,
+        "hit": "True"
+      },
+      {
+        "code": "300803",
+        "name": "300803",
+        "score": 60.7,
+        "signals": [
+          "boll_squeeze"
+        ],
+        "actual_return": 0.0245,
+        "hit": "True"
+      }
+    ],
+    "evaluated": true,
+    "avg_return": 0.0435,
+    "hit_rate": 1.0
+  },
+  {
+    "date": "2026-08-07",
+    "stocks": [
+      {
+        "code": "600489",
+        "name": "600489",
+        "score": 70.0,
+        "signals": [
+          "ma_breakout",
+          "volume_breakout"
+        ],
+        "actual_return": 0.0712,
+        "hit": "True"
+      },
+      {
+        "code": "601138",
+        "name": "601138",
+        "score": 68.7,
+        "signals": [
+          "macd_golden",
+          "ma_breakout",
+          "boll_squeeze",
+          "volume_breakout"
+        ],
+        "actual_return": 0.1456,
+        "hit": "True"
+      },
+      {
+        "code": "600547",
+        "name": "600547",
+        "score": 67.5,
+        "signals": [
+          "ma_breakout",
+          "volume_breakout"
+        ],
+        "actual_return": 0.0261,
+        "hit": "True"
+      },
+      {
+        "code": "600362",
+        "name": "600362",
+        "score": 66.8,
+        "signals": [
+          "ma_breakout",
+          "boll_squeeze"
+        ],
+        "actual_return": 0.0562,
+        "hit": "True"
+      },
+      {
+        "code": "601360",
+        "name": "601360",
+        "score": 65.6,
+        "signals": [
+          "ma_breakout"
+        ],
+        "actual_return": 0.0935,
+        "hit": "True"
+      },
+      {
+        "code": "600588",
+        "name": "600588",
+        "score": 64.8,
+        "signals": [
+          "ma_breakout"
+        ],
+        "actual_return": 0.1404,
+        "hit": "True"
+      },
+      {
+        "code": "600188",
+        "name": "600188",
+        "score": 64.1,
+        "signals": [
+          "macd_golden",
+          "ma_breakout"
+        ],
+        "actual_return": -0.0064,
+        "hit": "False"
+      },
+      {
+        "code": "600111",
+        "name": "600111",
+        "score": 61.7,
+        "signals": [
+          "ma_breakout",
+          "boll_squeeze"
+        ],
+        "actual_return": 0.0394,
+        "hit": "True"
+      },
+      {
+        "code": "600438",
+        "name": "600438",
+        "score": 61.5,
+        "signals": [
+          "ma_breakout"
+        ],
+        "actual_return": 0.0502,
+        "hit": "True"
+      },
+      {
+        "code": "600010",
+        "name": "600010",
+        "score": 61.0,
+        "signals": [
+          "ma_breakout",
+          "boll_squeeze"
+        ],
+        "actual_return": 0.0167,
+        "hit": "True"
+      }
+    ],
+    "evaluated": true,
+    "avg_return": 0.0633,
+    "hit_rate": 0.9
+  }
+]

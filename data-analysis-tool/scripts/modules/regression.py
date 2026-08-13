@@ -86,7 +86,7 @@ class RegressionAnalyzer(BaseAnalyzer):
         # 系数图
         try:
             coef_names = ["Const"] + list(X.columns)
-            coef_vals = [model.params[0]] + list(model.params[1:])
+            coef_vals = list(np.asarray(model.params))
             fig3, ax3 = plt.subplots(figsize=(max(8, len(coef_names) * 1.2), 6))
             colors = ["steelblue" if v >= 0 else "coral" for v in coef_vals]
             ax3.barh(coef_names, coef_vals, color=colors, alpha=0.8)
@@ -111,7 +111,22 @@ class RegressionAnalyzer(BaseAnalyzer):
             ["F-statistic", f"{model.fvalue:.4f}"], ["F p-value", f"{model.f_pvalue:.4f}"],
             ["N", str(len(y))],
         ]
-        return {"text": text, "tables": [{"title": "OLS 回归摘要", "headers": ["统计量", "值"], "rows": rows}], "charts": charts, "stats": {"R2": model.rsquared, "Adj_R2": model.rsquared_adj, "F": model.fvalue, "F_p": model.f_pvalue}}
+
+        # 提取各变量回归系数的 p 值、t 值、系数
+        coef_stats = {}
+        try:
+            for name in model.params.index:
+                safe_name = "intercept" if name == "const" else str(name).replace(" ", "_").replace(".", "_")
+                coef_stats[f"coef_{safe_name}"] = float(model.params[name])
+                coef_stats[f"t_{safe_name}"] = float(model.tvalues[name])
+                coef_stats[f"p_{safe_name}"] = float(model.pvalues[name])
+        except Exception:
+            pass
+
+        stats_dict = {"R2": model.rsquared, "Adj_R2": model.rsquared_adj, "F": model.fvalue, "F_p": model.f_pvalue, "_regression_version": 3}
+        stats_dict.update(coef_stats)
+
+        return {"text": text, "tables": [{"title": "OLS 回归摘要", "headers": ["统计量", "值"], "rows": rows}], "charts": charts, "stats": stats_dict}
 
     def _logistic_regression(self, y, X, sub_method: str, alpha: float) -> dict:
         try:

@@ -17,3 +17,13 @@ metadata:
 | 表单字段-日期 | transDate | - | 收支记录（设计方案写作"date"，实际字段名 transDate） |
 | 表单字段-备注 | remark | - | 收支记录（设计方案写作"note"，实际字段名 remark） |
 | 金额精度 | Decimal(12,2) | - | 收支记录 |
+| 分析方法-描述统计 | 均值 / 中位数 / 标准差 / 四分位数 / 偏度 / 峰度 | - | 数据分析 Skill |
+| 分析方法-假设检验 | t检验 / 单因素ANOVA / 多因素ANOVA / Mann-Whitney U / Kruskal-Wallis | - | 数据分析 Skill |
+| 分析方法-关联分析 | Pearson r / Spearman ρ / Kendall τ / 卡方独立性检验 | - | 数据分析 Skill |
+| 分析方法-回归分析 | 简单线性回归 / 多元回归 / 逻辑回归（二分类/多分类） | - | 数据分析 Skill |
+| 统计量 | t统计量 / F统计量 / H统计量 / U统计量 / Z值 / p-value / 效应量 / 置信区间 | - | 数据分析 Skill |
+| 正态性检验 | Shapiro-Wilk（样本量 3-5000） | - | 数据分析 Skill |
+| 方差齐性检验 | Levene | - | 数据分析 Skill |
+| 事后比较 | Tukey HSD（参数）/ Dunn（非参数） | - | 数据分析 Skill |
+| 效应量 | Cohen's d（t检验）/ η²（ANOVA）/ r（Mann-Whitney U）/ ε²（Kruskal-Wallis） | - | 数据分析 Skill |
+| 显著性标记 | \*p<.05 / \*\*p<.01 / \*\*\*p<.001 / ns（不显著） | - | 数据分析 Skill |

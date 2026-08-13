@@ -30,12 +30,33 @@ class DescriptiveAnalyzer(BaseAnalyzer):
         all_stats = {}
         df = self.df
 
+        n_normal = 0
+
         for value_field in fields:
             if value_field not in df.columns:
                 continue
             series = df[value_field].dropna()
             s = self._calc_stats(series)
             all_stats[value_field] = s
+
+            # Shapiro-Wilk 正态性检验
+            n = len(series)
+            if n > 5000:
+                all_stats[f"{value_field}_normality_p"] = "N>5000"
+                all_stats[f"{value_field}_normality_w"] = "N>5000"
+            elif n >= 3:
+                try:
+                    sw_w, sw_p = stats.shapiro(series)
+                    all_stats[f"{value_field}_normality_p"] = float(sw_p)
+                    all_stats[f"{value_field}_normality_w"] = float(sw_w)
+                    if sw_p >= 0.05:
+                        n_normal += 1
+                except Exception:
+                    all_stats[f"{value_field}_normality_p"] = None
+                    all_stats[f"{value_field}_normality_w"] = None
+            else:
+                all_stats[f"{value_field}_normality_p"] = None
+                all_stats[f"{value_field}_normality_w"] = None
 
             # 文本报告
             text_lines.append(f"\n=== {value_field} ===")
@@ -97,12 +118,26 @@ class DescriptiveAnalyzer(BaseAnalyzer):
                                  f"{r['Skewness']:.4f}", f"{r['Kurtosis']:.4f}"])
             tables.insert(0, {"title": f"多字段描述统计汇总（{len(fields)} 个字段）", "headers": headers, "rows": rows})
 
+        # Bartlett 方差齐性检验（多字段时）
+        bartlett_p = None
+        if len(fields) > 1:
+            field_series = []
+            for f in fields:
+                if f in df.columns:
+                    field_series.append(df[f].dropna())
+            if len(field_series) > 1:
+                try:
+                    _, bartlett_p = stats.bartlett(*field_series)
+                    bartlett_p = float(bartlett_p)
+                except Exception:
+                    bartlett_p = None
+
         sample_size = len(df)
         return {
             "text": "\n".join(text_lines),
             "tables": tables,
             "charts": charts,
-            "stats": {"sampleSize": sample_size, **all_stats},
+            "stats": {"sampleSize": sample_size, "n_normal": n_normal, "bartlett_p": bartlett_p, **all_stats},
         }
 
     def _calc_stats(self, series: np.ndarray) -> dict:

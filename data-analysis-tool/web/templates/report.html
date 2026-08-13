@@ -29,6 +29,11 @@ tr:nth-child(even){background:#fafbfc}
 <h2>样本量: {{ sampleSize }}</h2>
 <p class="meta">生成时间: {{ timestamp }}</p>
 
+<div style="margin-bottom:24px;display:flex;gap:8px">
+<button onclick="window.print()" style="padding:8px 20px;background:#4f6ef7;color:#fff;border:none;border-radius:6px;font-size:14px;cursor:pointer">打印 / 导出 PDF</button>
+<button onclick="downloadHTML()" style="padding:8px 20px;background:#f0f0f0;color:#333;border:1px solid #ddd;border-radius:6px;font-size:14px;cursor:pointer">下载 HTML</button>
+</div>
+
 {% if stats and stats|length > 0 %}
 <div class="rb"><h3>统计指标</h3>
 <div class="sg">
@@ -67,5 +72,12 @@ tr:nth-child(even){background:#fafbfc}
 
 <div style="text-align:center;margin:32px 0 16px"><button onclick="window.print()" style="padding:12px 32px;background:#4f6ef7;color:#fff;border:none;border-radius:8px;font-size:16px;font-weight:600;cursor:pointer">打印 / 导出 PDF</button></div>
 <div class="footer">数据分析工具</div>
+<script>
+function downloadHTML(){
+  var blob=new Blob([document.documentElement.outerHTML],{type:'text/html;charset=utf-8'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='report.html';a.click();URL.revokeObjectURL(a.href);
+}
+</script>
 </body>
 </html>

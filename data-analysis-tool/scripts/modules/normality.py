@@ -41,6 +41,11 @@ class NormalityAnalyzer(BaseAnalyzer):
 
             # Shapiro-Wilk
             w_stat, w_p = stats.shapiro(data) if n <= 5000 else (float("nan"), float("nan"))
+            # 保存 Shapiro-Wilk 统计量到 stats
+            if not np.isnan(w_stat):
+                all_stats[f"{field}_shapiro_w"] = float(w_stat)
+            if not np.isnan(w_p):
+                all_stats[f"{field}_shapiro_p"] = float(w_p)
             # 偏度与峰度
             skew = float(stats.skew(data))
             kurt = float(stats.kurtosis(data))
@@ -96,6 +101,9 @@ class NormalityAnalyzer(BaseAnalyzer):
 
                 try:
                     l_stat, l_p = stats.levene(*groups_data)
+                    # 保存 Levene 统计量到 stats
+                    all_stats[f"{field}_levene_stat"] = float(l_stat)
+                    all_stats[f"{field}_levene_p"] = float(l_p)
                     verdict = "齐性 ✓" if l_p >= 0.05 else "不齐 ✗"
                     levene_rows.append([field, "%.4f" % l_stat, "%.4f" % l_p, verdict])
                 except Exception:
@@ -107,6 +115,14 @@ class NormalityAnalyzer(BaseAnalyzer):
                                "headers": l_headers, "rows": levene_rows})
                 homo_count = sum(1 for r in levene_rows if "齐性" in str(r[-1]))
                 text_lines.append(f"方差齐性检验: {homo_count}/{len(levene_rows)} 个字段符合方差齐性")
+
+        # ── has_normal: 任一字段 Shapiro p >= 0.05 即为 1，否则为 0 ──
+        has_normal = 0
+        for key, val in all_stats.items():
+            if key.endswith("_shapiro_p") and isinstance(val, (int, float)) and val >= 0.05:
+                has_normal = 1
+                break
+        all_stats["has_normal"] = has_normal
 
         # ── 汇总建议 ──
         text_lines.append("\n建议:")

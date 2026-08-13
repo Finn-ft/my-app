@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="draw.io">
+  <diagram name="transaction_record-物理ER图" id="er_transaction_record">
+    <mxGraphModel dx="800" dy="600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="800" pageHeight="600" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="spacer" value="" style="fillColor=none;strokeColor=none;opacity=0;" vertex="1" parent="1">
+          <mxGeometry x="0" y="0" width="380" height="360" as="geometry"/>
+        </mxCell>
+        <mxCell id="title" value="&lt;b&gt;个人记账系统 — transaction_record 物理ER图&lt;/b&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="40" y="12" width="300" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="tbl_tr" value="transaction_record&lt;br&gt;(@@map: transaction_record)" style="shape=table;startSize=34;container=1;collapsible=1;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;resizeLast=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=13;html=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="45" width="300" height="274" as="geometry"/>
+        </mxCell>
+        <mxCell id="f_id" value="PK  id  INT  AUTO_INCREMENT" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Courier New;fontSize=11;html=1;" vertex="1" parent="tbl_tr">
+          <mxGeometry y="34" width="300" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="f_amount" value="    amount  DECIMAL(10,2)  NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Courier New;fontSize=11;html=1;" vertex="1" parent="tbl_tr">
+          <mxGeometry y="58" width="300" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="f_type" value="    type  INT  NOT NULL  [1=收入 2=支出]" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Courier New;fontSize=11;html=1;" vertex="1" parent="tbl_tr">
+          <mxGeometry y="82" width="300" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="f_category" value="    category  VARCHAR(20)  NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Courier New;fontSize=11;html=1;" vertex="1" parent="tbl_tr">
+          <mxGeometry y="106" width="300" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="f_date" value="    date  DATETIME  NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Courier New;fontSize=11;html=1;" vertex="1" parent="tbl_tr">
+          <mxGeometry y="130" width="300" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="f_note" value="    note  VARCHAR(200)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Courier New;fontSize=11;html=1;" vertex="1" parent="tbl_tr">
+          <mxGeometry y="154" width="300" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="f_createTime" value="    createTime  DATETIME  NOT NULL  DEFAULT NOW()" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Courier New;fontSize=11;html=1;" vertex="1" parent="tbl_tr">
+          <mxGeometry y="178" width="300" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="f_updateTime" value="    updateTime  DATETIME  NOT NULL  ON UPDATE NOW()" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Courier New;fontSize=11;html=1;" vertex="1" parent="tbl_tr">
+          <mxGeometry y="202" width="300" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="f_idx_date" value="IDX  idx_transaction_record_date (date)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Courier New;fontSize=11;html=1;fontStyle=2;" vertex="1" parent="tbl_tr">
+          <mxGeometry y="226" width="300" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="f_idx_type" value="IDX  idx_transaction_record_type (type)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontFamily=Courier New;fontSize=11;html=1;fontStyle=2;" vertex="1" parent="tbl_tr">
+          <mxGeometry y="250" width="300" height="24" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

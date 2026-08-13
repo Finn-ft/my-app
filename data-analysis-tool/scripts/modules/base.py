@@ -37,10 +37,24 @@ class BaseAnalyzer(ABC):
             self.warnings.append(f"数据中存在 {na_mask.sum()} 条缺失值，已自动剔除")
             df = df[~na_mask].copy()
 
-        # 2. 数值类型校验
+        # 2. 数值类型自动编码：将分类列转为数值（label encoding）
+        self.encodings_ = {}
         for col in numeric_cols:
             if not pd.api.types.is_numeric_dtype(df[col]):
-                raise ValueError(f"字段【{col}】不是数值类型，无法执行分析")
+                # 去除空值后编码
+                valid_mask = df[col].notna()
+                unique_vals = df.loc[valid_mask, col].unique()
+                # 创建映射：按出现频率排序编码
+                if len(unique_vals) == 1:
+                    df[col] = 0
+                    self.encodings_[col] = {str(unique_vals[0]): 0}
+                else:
+                    code_map = {str(v): i for i, v in enumerate(unique_vals)}
+                    df.loc[valid_mask, col] = df.loc[valid_mask, col].astype(str).map(code_map)
+                    self.encodings_[col] = code_map
+                self.warnings.append(
+                    f"字段「{col}」已自动编码为数值（{len(unique_vals)}个类别：{', '.join(str(v)[:10] for v in unique_vals[:5])}）"
+                )
 
         # 3. 数据量上限检查
         if len(df) > self.MAX_DATA_ROWS:

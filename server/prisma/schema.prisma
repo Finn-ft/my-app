@@ -497,3 +497,64 @@ model RecycleData {
   @@map("recycle_data")
 }
 
+// ==================== 记账模块 ====================
+
+/// 收支记录 — 存储用户的每一笔收入或支出记录
+model TransactionRecord {
+  id         Int      @id @default(autoincrement())
+  /// 交易金额（元），必须 > 0，保留两位小数
+  amount     Decimal  @db.Decimal(12, 2)
+  /// 收支类型：1=收入 2=支出
+  type       Int
+  /// 分类名称（收入：工资/奖金/兼职/投资/报销/其他；支出：餐饮/交通/购物/住房/娱乐/医疗/教育/其他）
+  category   String   @db.VarChar(20)
+  /// 交易发生日期
+  transDate  DateTime
+  /// 备注，最多200字
+  remark     String?  @db.VarChar(200)
+  /// 创建时间
+  createTime DateTime @default(now())
+  /// 更新时间
+  updateTime DateTime @updatedAt
+
+  @@index([transDate])
+  @@index([type])
+  @@index([type, transDate])
+  @@index([category])
+  @@map("transaction_record")
+}
+
+// ==================== 设备管理模块 ====================
+
+/// 设备信息 — 管理组织内设备资产的基础信息
+model Device {
+  id           Int       @id @default(autoincrement())
+  /// 设备名称
+  name         String    @db.VarChar(100)
+  /// 设备编号（唯一标识）
+  code         String    @unique @db.VarChar(50)
+  /// 设备类型（如：电脑/打印机/服务器/网络设备/其他）
+  type         String    @db.VarChar(50)
+  /// 状态：1=正常 0=停用
+  status       Int       @default(1)
+  /// 存放位置
+  location     String?   @db.VarChar(200)
+  /// 负责人
+  responsible  String?   @db.VarChar(50)
+  /// 购置日期
+  purchaseDate DateTime?
+  /// 备注
+  remark       String?   @db.VarChar(500)
+  /// 租户 ID
+  tenantId     Int?
+  /// 创建时间
+  createTime   DateTime  @default(now())
+  /// 更新时间
+  updateTime   DateTime  @updatedAt
+
+  @@index([tenantId])
+  @@index([status])
+  @@index([type])
+  @@map("device")
+}
+

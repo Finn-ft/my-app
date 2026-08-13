@@ -127,3 +127,24 @@ mockRoute('DELETE', '/admin/sys/menu/delete/:id', ({ url }) => {
   return {}
 })
 
+// ==================== 记账 ====================
+// [Phase 3 联调] Mock 已禁用，请求穿透到真实后端 localhost:9001
+// import {
+//   getRecordListMock, getRecordDetailMock, addRecordMock,
+//   updateRecordMock, deleteRecordMock, batchDeleteRecordMock, getSummaryMock,
+// } from './finance'
+
+// mockRoute('GET', '/admin/finance/record/list', ({ params }) => getRecordListMock(params))
+// mockRoute('GET', '/admin/finance/record/detail/:id', ({ url }) => getRecordDetailMock(extractId(url)))
+// mockRoute('POST', '/admin/finance/record/add', ({ data }) => addRecordMock(data))
+// mockRoute('PUT', '/admin/finance/record/update', ({ data }) => updateRecordMock(data))
+// mockRoute('DELETE', '/admin/finance/record/delete/:id', ({ url }) => {
+//   deleteRecordMock(extractId(url))
+//   return {}
+// })
+// mockRoute('POST', '/admin/finance/record/batch-delete', ({ data }) => {
+//   batchDeleteRecordMock(data?.ids || [])
+//   return {}
+// })
+// mockRoute('GET', '/admin/finance/record/summary', ({ params }) => getSummaryMock(Number(params.year), Number(params.month)))
+

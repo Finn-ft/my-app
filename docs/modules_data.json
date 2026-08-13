@@ -1,0 +1,1173 @@
+[
+  {
+    "name": "首页",
+    "url": "/system/main",
+    "status": 200,
+    "size": 85288,
+    "title": "ERP介绍",
+    "tables": [],
+    "buttons": [
+      "button"
+    ],
+    "forms": [],
+    "features": {
+      "has_search": true,
+      "has_add": true,
+      "has_import": true,
+      "has_export": true,
+      "has_pagination": true
+    }
+  },
+  {
+    "name": "系统管理-用户管理",
+    "url": "/system/user",
+    "status": 200,
+    "size": 12246,
+    "title": "用户列表",
+    "tables": [],
+    "buttons": [
+      "管理部门",
+      "展开",
+      "折叠",
+      "刷新部门",
+      "button",
+      "button",
+      "button",
+      "button"
+    ],
+    "forms": [
+      "user-form"
+    ],
+    "features": {
+      "has_search": true,
+      "has_add": true,
+      "has_import": true,
+      "has_export": true,
+      "has_pagination": false
+    }
+  },
+  {
+    "name": "系统管理-角色管理",
+    "url": "/system/role",
+    "status": 200,
+    "size": 8047,
+    "title": "角色列表",
+    "tables": [],
+    "buttons": [
+      "button",
+      "button",
+      "button",
+      "button",
+      "button",
+      "button",
+      "button"
+    ],
+    "forms": [
+      "role-form"
+    ],
+    "features": {
+      "has_search": true,
+      "has_add": true,
+      "has_import": false,
+      "has_export": true,
+      "has_pagination": false
+    }
+  },
+  {
+    "name": "系统管理-菜单管理",
+    "url": "/system/menu",
+    "status": 200,
+    "size": 8356,
+    "title": "菜单列表",
+    "tables": [],
+    "buttons": [
+      "button",
+      "button",
+      "button",
+      "button",
+      "button",
+      "button"
+    ],
+    "forms": [
+      "menu-form"
+    ],
+    "features": {
+      "has_search": true,
+      "has_add": true,
+      "has_import": false,
+      "has_export": false,
+      "has_pagination": false
+    }
+  },
+  {
+    "name": "系统管理-部门管理",
+    "url": "/system/dept",
+    "status": 200,
+    "size": 6614,
+    "title": "部门列表",
+    "tables": [],
+    "buttons": [
+      "button",
+      "button",
+      "button",
+      "button",
+      "button",
+      "button"
+    ],
+    "forms": [
+      "dept-form"
+    ],
+    "features": {
+      "has_search": true,
+      "has_add": true,
+      "has_import": false,
+      "has_export": false,
+      "has_pagination": false
+    }
+  },
+  {
+    "name": "系统管理-职级管理",
+    "url": "/system/post",
+    "status": 200,
+    "size": 7457,
+    "title": "岗位列表",
+    "tables": [],
+    "buttons": [
+      "button",
+      "button",
+      "button",
+      "button",
+      "button",
+      "button",
+      "button"
+    ],
+    "forms": [
+      "post-form"
+    ],
+    "features": {
+      "has_search": true,
+      "has_add": true,
+      "has_import": false,
+      "has_export": true,
+      "has_pagination": false
+    }
+  },
+  {
+    "name": "系统管理-字典管理",
+    "url": "/system/dict",
+    "status": 200,
+    "size": 7794,
+    "title": "字典类型列表",
+    "tables": [],
+    "buttons": [
+      "button",
+      "button",
+      "button",
+      "button",
+      "button",
+      "button",
+      "button",
+      "button"
+    ],
+    "forms": [
+      "type-form"
+    ],
+    "features": {
+      "has_search": true,
+      "has_add": true,
+      "has_import": false,
+      "has_export": true,
+      "has_pagination": false
+    }
+  },
+  {
+    "name": "系统管理-参数设置",
+    "url": "/system/config",
+    "status": 200,
+    "size": 7995,
+    "title": "参数列表",
+    "tables": [],
+    "buttons": [
+      "button",
+      "button",
+      "button",
+      "button",
+      "button",
+      "button",
+      "button",
+      "button"
+    ],
+    "forms": [
+      "config-form"
+    ],
+    "features": {
+      "has_search": true,
+      "has_add": true,
+      "has_import": false,
+      "has_export": true,
+      "has_pagination": false
+    }
+  },
+  {
+    "name": "系统管理-通知公告",
+    "url": "/system/notice",
+    "status": 200,
+    "size": 7147,
+    "title": "通知公告列表",
+    "tables": [],
+    "buttons": [
+      "button",
+      "button",
+      "button",
+      "button",
+      "button",
+      "button"
+    ],
+    "forms": [
+      "notice-form"
+    ],
+    "features": {
+      "has_search": true,
+      "has_add": true,
+      "has_import": false,
+      "has_export": false,
+      "has_pagination": false
+    }
+  },
+  {
+    "name": "系统管理-操作日志",
+    "url": "/monitor/operlog",
+    "status": 200,
+    "size": 11785,
+    "title": "操作日志列表",
+    "tables": [],
+    "buttons": [
+      "button",
+      "button",
+      "button",
+      "button",
+      "button",
+      "button"
+    ],
+    "forms": [
+      "operlog-form"
+    ],
+    "features": {
+      "has_search": true,
+      "has_add": true,
+      "has_import": true,
+      "has_export": true,
+      "has_pagination": false
+    }
+  },
+  {
+    "name": "系统管理-登录日志",
+    "url": "/monitor/logininfor",
+    "status": 200,
+    "size": 7048,
+    "title": "登录日志列表",
+    "tables": [],
+    "buttons": [
+      "button",
+      "button",
+      "button",
+      "button",
+      "button",
+      "button",
+      "button"
+    ],
+    "forms": [
+      "logininfor-form"
+    ],
+    "features": {
+      "has_search": true,
+      "has_add": true,
+      "has_import": false,
+      "has_export": true,
+      "has_pagination": false
+    }
+  },
+  {
+    "name": "考勤管理-每日考勤",
+    "url": "/system/attendance",
+    "status": 200,
+    "size": 26036,
+    "title": "每日考勤",
+    "tables": [],
+    "buttons": [
+      "button",
+      "button"
+    ],
+    "forms": [
+      "attendance-form"
+    ],
+    "features": {
+      "has_search": true,
+      "has_add": true,
+      "has_import": false,
+      "has_export": false,
+      "has_pagination": false
+    }
+  },
+  {
+    "name": "考勤管理-考勤统计",
+    "url": "/system/attendance/statistics",
+    "status": 200,
+    "size": 23065,
+    "title": "考勤统计",
+    "tables": [],
+    "buttons": [
+      "button",
+      "button",
+      "button",
+      "button",
+      "button",
+      "button",
+      "button",
+      "button"
+    ],
+    "forms": [
+      "attendance-form"
+    ],
+    "features": {
+      "has_search": true,
+      "has_add": true,
+      "has_import": false,
+      "has_export": true,
+      "has_pagination": false
+    }
+  },
+  {
+    "name": "考勤管理-请假外出申请",
+    "url": "/system/attendance/askForLeave",
+    "status": 200,
+    "size": 33060,
+    "title": "外出/请假管理",
+    "tables": [],
+    "buttons": [
+      "button"
+    ],
+    "forms": [],
+    "features": {
+      "has_search": true,
+      "has_add": true,
+      "has_import": false,
+      "has_export": false,
+      "has_pagination": false
+    }
+  },
+  {
+    "name": "考勤管理-考勤外出管理",
+    "url": "/system/attendance/audit",
+    "status": 200,
+    "size": 16489,
+    "title": "考勤审批",
+    "tables": [],
+    "buttons": [
+      "button",
+      "button"
+    ],
+    "forms": [
+      "attendance-form"
+    ],
+    "features": {
+      "has_search": true,
+      "has_add": true,
+      "has_import": false,
+      "has_export": false,
+      "has_pagination": false
+    }
+  },
+  {
+    "name": "考勤管理-假期管理",
+    "url": "/system/attendance/holiday",
+    "status": 200,
+    "size": 10839,
+    "title": "假期管理",
+    "tables": [],
+    "buttons": [
+      "button",
+      "button"
+    ],
+    "forms": [
+      "formId"
+    ],
+    "features": {
+      "has_search": true,
+      "has_add": false,
+      "has_import": false,
+      "has_export": false,
+      "has_pagination": false
+    }
+  },
+  {
+    "name": "考勤管理-考勤机管理",
+    "url": "/system/attendance/device",
+    "status": 200,
+    "size": 9827,
+    "title": "设备管理",
+    "tables": [],
+    "buttons": [
+      "button",
+      "button",
+      "button",
+      "button"
+    ],
+    "forms": [],
+    "features": {
+      "has_search": false,
+      "has_add": true,
+      "has_import": true,
+      "has_export": true,
+      "has_pagination": false
+    }
+  },
+  {
+    "name": "通讯录",
+    "url": "/system/book",
+    "status": 200,
+    "size": 23339,
+    "title": "通讯录列表",
+    "tables": [],
+    "buttons": [
+      "button",
+      "button",
+      "button",
+      "button",
+      "button",
+      "button",
+      "button",
+      "button"
+    ],
+    "forms": [
+      "user-form"
+    ],
+    "features": {
+      "has_search": true,
+      "has_add": true,
+      "has_import": false,
+      "has_export": true,
+      "has_pagination": false
+    }
+  },
+  {
+    "name": "办公邮箱-发件箱",
+    "url": "/system/mailbox/outbox",
+    "status": 200,
+    "size": 13590,
+    "title": "发件箱",
+    "tables": [],
+    "buttons": [
+      "button",
+      "button",
+      "button",
+      "button",
+      "button",
+      "button"
+    ],
+    "forms": [
+      "form-mailbox-add"
+    ],
+    "features": {
+      "has_search": false,
+      "has_add": true,
+      "has_import": false,
+      "has_export": false,
+      "has_pagination": false
+    }
+  },
+  {
+    "name": "办公邮箱-收件箱",
+    "url": "/system/mailbox/receiving",
+    "status": 200,
+    "size": 17780,
+    "title": "收件箱",
+    "tables": [],
+    "buttons": [
+      "button",
+      "button",
+      "button",
+      "button",
+      "button",
+      "button"
+    ],
+    "forms": [
+      "receiving-form"
+    ],
+    "features": {
+      "has_search": true,
+      "has_add": false,
+      "has_import": false,
+      "has_export": false,
+      "has_pagination": false
+    }
+  },
+  {
+    "name": "办公邮箱-草稿箱",
+    "url": "/system/mailbox/draft",
+    "status": 200,
+    "size": 15762,
+    "title": "草稿箱",
+    "tables": [],
+    "buttons": [
+      "button",
+      "button",
+      "button",
+      "button"
+    ],
+    "forms": [
+      "receiving-form"
+    ],
+    "features": {
+      "has_search": true,
+      "has_add": true,
+      "has_import": false,
+      "has_export": false,
+      "has_pagination": false
+    }
+  },
+  {
+    "name": "办公邮箱-已发送",
+    "url": "/system/mailbox/hasBeenSent",
+    "status": 200,
+    "size": 16840,
+    "title": "已发送",
+    "tables": [],
+    "buttons": [
+      "button",
+      "button",
+      "button",
+      "button"
+    ],
+    "forms": [
+      "receiving-form"
+    ],
+    "features": {
+      "has_search": true,
+      "has_add": true,
+      "has_import": false,
+      "has_export": false,
+      "has_pagination": false
+    }
+  },
+  {
+    "name": "新企入驻-企业列表",
+    "url": "/system/companyNew",
+    "status": 200,
+    "size": 9822,
+    "title": "新企业列表",
+    "tables": [],
+    "buttons": [
+      "button",
+      "button",
+      "button",
+      "button"
+    ],
+    "forms": [
+      "formId"
+    ],
+    "features": {
+      "has_search": true,
+      "has_add": true,
+      "has_import": false,
+      "has_export": false,
+      "has_pagination": false
+    }
+  },
+  {
+    "name": "企业管理-企业分配",
+    "url": "/system/company/companyLlyInsert",
+    "status": 200,
+    "size": 23376,
+    "title": "企业分配联络人",
+    "tables": [],
+    "buttons": [
+      "button",
+      "button",
+      "button",
+      "button",
+      "button"
+    ],
+    "forms": [
+      "company-form"
+    ],
+    "features": {
+      "has_search": true,
+      "has_add": true,
+      "has_import": true,
+      "has_export": true,
+      "has_pagination": false
+    }
+  },
+  {
+    "name": "企业管理-企业列表",
+    "url": "/system/company",
+    "status": 200,
+    "size": 31768,
+    "title": "用户列表",
+    "tables": [],
+    "buttons": [
+      "导出",
+      "展开",
+      "折叠",
+      "刷新部门",
+      "button",
+      "button",
+      "button",
+      "button"
+    ],
+    "forms": [
+      "company-form"
+    ],
+    "features": {
+      "has_search": true,
+      "has_add": true,
+      "has_import": true,
+      "has_export": true,
+      "has_pagination": false
+    }
+  },
+  {
+    "name": "企业管理-企业变更",
+    "url": "/system/company/companyChange",
+    "status": 200,
+    "size": 26181,
+    "title": "企业变更",
+    "tables": [],
+    "buttons": [
+      "展开",
+      "折叠",
+      "刷新部门",
+      "button",
+      "button",
+      "button",
+      "button",
+      "button"
+    ],
+    "forms": [
+      "company-form"
+    ],
+    "features": {
+      "has_search": true,
+      "has_add": true,
+      "has_import": true,
+      "has_export": true,
+      "has_pagination": false
+    }
+  },
+  {
+    "name": "招商管理-招商数据",
+    "url": "/system/company/zsCompany",
+    "status": 200,
+    "size": 28330,
+    "title": "招商数据",
+    "tables": [],
+    "buttons": [
+      "button",
+      "button",
+      "button",
+      "button",
+      "button",
+      "button"
+    ],
+    "forms": [
+      "form2"
+    ],
+    "features": {
+      "has_search": true,
+      "has_add": true,
+      "has_import": false,
+      "has_export": true,
+      "has_pagination": true
+    }
+  },
+  {
+    "name": "收费管理-收费标准",
+    "url": "/system/price",
+    "status": 200,
+    "size": 7872,
+    "title": "收费标准",
+    "tables": [],
+    "buttons": [
+      "button",
+      "button",
+      "button",
+      "button",
+      "button"
+    ],
+    "forms": [
+      "formId"
+    ],
+    "features": {
+      "has_search": true,
+      "has_add": true,
+      "has_import": false,
+      "has_export": true,
+      "has_pagination": false
+    }
+  },
+  {
+    "name": "收费管理-合同管理",
+    "url": "/system/company/price",
+    "status": 200,
+    "size": 11964,
+    "title": "合同管理",
+    "tables": [],
+    "buttons": [
+      "button",
+      "button",
+      "button",
+      "button",
+      "button",
+      "button"
+    ],
+    "forms": [
+      "formId"
+    ],
+    "features": {
+      "has_search": true,
+      "has_add": true,
+      "has_import": true,
+      "has_export": false,
+      "has_pagination": false
+    }
+  },
+  {
+    "name": "收费管理-账单管理",
+    "url": "/system/recevied/billManage",
+    "status": 200,
+    "size": 16517,
+    "title": "账单管理",
+    "tables": [],
+    "buttons": [
+      "button",
+      "button",
+      "button",
+      "button",
+      "button"
+    ],
+    "forms": [
+      "form-recevied-add"
+    ],
+    "features": {
+      "has_search": true,
+      "has_add": true,
+      "has_import": false,
+      "has_export": true,
+      "has_pagination": false
+    }
+  },
+  {
+    "name": "收费管理-收费登记",
+    "url": "/system/recevied",
+    "status": 200,
+    "size": 22656,
+    "title": "收费登记",
+    "tables": [],
+    "buttons": [
+      "button",
+      "button",
+      "button"
+    ],
+    "forms": [
+      "form-recevied-add"
+    ],
+    "features": {
+      "has_search": true,
+      "has_add": true,
+      "has_import": false,
+      "has_export": true,
+      "has_pagination": false
+    }
+  },
+  {
+    "name": "收费管理-收费统计",
+    "url": "/system/report",
+    "status": 200,
+    "size": 26659,
+    "title": "收费统计",
+    "tables": [],
+    "buttons": [
+      "button",
+      "button",
+      "button",
+      "button",
+      "button",
+      "button",
+      "button"
+    ],
+    "forms": [
+      "form2"
+    ],
+    "features": {
+      "has_search": true,
+      "has_add": false,
+      "has_import": false,
+      "has_export": true,
+      "has_pagination": true
+    }
+  },
+  {
+    "name": "公示管理-信息公示",
+    "url": "/system/companyPublic",
+    "status": 200,
+    "size": 18596,
+    "title": "公示列表",
+    "tables": [],
+    "buttons": [
+      "button",
+      "刷新部门",
+      "button",
+      "button",
+      "button",
+      "button",
+      "button"
+    ],
+    "forms": [
+      "user-form"
+    ],
+    "features": {
+      "has_search": true,
+      "has_add": false,
+      "has_import": true,
+      "has_export": true,
+      "has_pagination": true
+    }
+  },
+  {
+    "name": "公示管理-公示排名",
+    "url": "/system/companyPublic/publicCompanyLlr",
+    "status": 200,
+    "size": 21492,
+    "title": "公示列表",
+    "tables": [],
+    "buttons": [
+      "button",
+      "button",
+      "button",
+      "button",
+      "button",
+      "button"
+    ],
+    "forms": [
+      "user-form"
+    ],
+    "features": {
+      "has_search": true,
+      "has_add": false,
+      "has_import": true,
+      "has_export": true,
+      "has_pagination": true
+    }
+  },
+  {
+    "name": "公示管理-导入公示",
+    "url": "/system/companyPublic/publicCompanyImport",
+    "status": 200,
+    "size": 15277,
+    "title": "公示列表",
+    "tables": [],
+    "buttons": [
+      "button",
+      "button",
+      "button",
+      "button"
+    ],
+    "forms": [],
+    "features": {
+      "has_search": true,
+      "has_add": false,
+      "has_import": true,
+      "has_export": true,
+      "has_pagination": false
+    }
+  },
+  {
+    "name": "资料管理-资料列表",
+    "url": "/system/dataManagement",
+    "status": 200,
+    "size": 16130,
+    "title": "资料列表",
+    "tables": [],
+    "buttons": [
+      "button",
+      "button",
+      "button"
+    ],
+    "forms": [
+      "data-form"
+    ],
+    "features": {
+      "has_search": true,
+      "has_add": true,
+      "has_import": false,
+      "has_export": false,
+      "has_pagination": false
+    }
+  },
+  {
+    "name": "资料管理-我的文件",
+    "url": "/system/dataManagement/dataManagementMy",
+    "status": 200,
+    "size": 18342,
+    "title": "我的文件",
+    "tables": [],
+    "buttons": [
+      "button",
+      "button",
+      "button",
+      "button"
+    ],
+    "forms": [
+      "data-form"
+    ],
+    "features": {
+      "has_search": true,
+      "has_add": true,
+      "has_import": false,
+      "has_export": false,
+      "has_pagination": false
+    }
+  },
+  {
+    "name": "资料管理-资料新增",
+    "url": "/system/dataManagement/add",
+    "status": 200,
+    "size": 13390,
+    "title": "新增资料",
+    "tables": [],
+    "buttons": [
+      "button",
+      "button",
+      "button",
+      "button",
+      "button"
+    ],
+    "forms": [
+      "form-data-add"
+    ],
+    "features": {
+      "has_search": true,
+      "has_add": true,
+      "has_import": false,
+      "has_export": false,
+      "has_pagination": false
+    }
+  },
+  {
+    "name": "资料管理-资料审核",
+    "url": "/system/dataManagement/dataManagementAudit",
+    "status": 200,
+    "size": 16117,
+    "title": "资料审核",
+    "tables": [],
+    "buttons": [
+      "button",
+      "button",
+      "button"
+    ],
+    "forms": [
+      "data-form"
+    ],
+    "features": {
+      "has_search": true,
+      "has_add": true,
+      "has_import": false,
+      "has_export": false,
+      "has_pagination": false
+    }
+  },
+  {
+    "name": "资料管理-类型管理",
+    "url": "/system/dataManagement/dataType",
+    "status": 200,
+    "size": 11462,
+    "title": "资料类型",
+    "tables": [],
+    "buttons": [
+      "button",
+      "button"
+    ],
+    "forms": [
+      "data-form"
+    ],
+    "features": {
+      "has_search": true,
+      "has_add": true,
+      "has_import": false,
+      "has_export": false,
+      "has_pagination": false
+    }
+  },
+  {
+    "name": "税务申报",
+    "url": "/system/taxDeclaration",
+    "status": 200,
+    "size": 9938,
+    "title": "财政收入统计",
+    "tables": [],
+    "buttons": [
+      "button",
+      "button",
+      "button"
+    ],
+    "forms": [
+      "taxImport-form"
+    ],
+    "features": {
+      "has_search": true,
+      "has_add": false,
+      "has_import": true,
+      "has_export": false,
+      "has_pagination": false
+    }
+  },
+  {
+    "name": "税收管理-税收入库",
+    "url": "/system/taxRevenue/taxImport",
+    "status": 200,
+    "size": 22315,
+    "title": "税收入库",
+    "tables": [],
+    "buttons": [
+      "button",
+      "button",
+      "button",
+      "button"
+    ],
+    "forms": [
+      "form-tax-add",
+      "taxImport-form"
+    ],
+    "features": {
+      "has_search": true,
+      "has_add": true,
+      "has_import": true,
+      "has_export": false,
+      "has_pagination": false
+    }
+  },
+  {
+    "name": "税收管理-税收查询",
+    "url": "/system/taxRevenue",
+    "status": 200,
+    "size": 41410,
+    "title": "税收查询",
+    "tables": [],
+    "buttons": [
+      "button",
+      "button",
+      "button",
+      "button",
+      "button"
+    ],
+    "forms": [
+      "revenue-form"
+    ],
+    "features": {
+      "has_search": true,
+      "has_add": true,
+      "has_import": false,
+      "has_export": true,
+      "has_pagination": false
+    }
+  },
+  {
+    "name": "税收管理-税收总计",
+    "url": "/system/taxRevenue/taxTotal",
+    "status": 200,
+    "size": 35856,
+    "title": "税收总统计",
+    "tables": [],
+    "buttons": [
+      "button",
+      "button",
+      "button",
+      "button",
+      "button"
+    ],
+    "forms": [
+      "revenue-form"
+    ],
+    "features": {
+      "has_search": true,
+      "has_add": true,
+      "has_import": false,
+      "has_export": true,
+      "has_pagination": false
+    }
+  },
+  {
+    "name": "税收管理-税收报表",
+    "url": "/system/taxRevenue/taxReportForms",
+    "status": 200,
+    "size": 16704,
+    "title": "税收报表",
+    "tables": [],
+    "buttons": [
+      "button"
+    ],
+    "forms": [],
+    "features": {
+      "has_search": false,
+      "has_add": true,
+      "has_import": false,
+      "has_export": false,
+      "has_pagination": false
+    }
+  },
+  {
+    "name": "系统监控-定时任务",
+    "url": "/monitor/job",
+    "status": 200,
+    "size": 9794,
+    "title": "定时任务列表",
+    "tables": [],
+    "buttons": [
+      "button",
+      "button",
+      "button",
+      "button",
+      "button",
+      "button",
+      "button",
+      "button"
+    ],
+    "forms": [
+      "job-form"
+    ],
+    "features": {
+      "has_search": true,
+      "has_add": true,
+      "has_import": false,
+      "has_export": true,
+      "has_pagination": false
+    }
+  },
+  {
+    "name": "个人中心",
+    "url": "/system/user/profile",
+    "status": 200,
+    "size": 15369,
+    "title": "用户个人信息",
+    "tables": [],
+    "buttons": [
+      "button",
+      "button",
+      "button",
+      "button",
+      "button"
+    ],
+    "forms": [
+      "form-user-edit",
+      "form-user-resetPwd"
+    ],
+    "features": {
+      "has_search": false,
+      "has_add": false,
+      "has_import": true,
+      "has_export": false,
+      "has_pagination": false
+    }
+  }
+]

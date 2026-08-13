@@ -41,6 +41,7 @@ class HypothesisAnalyzer(BaseAnalyzer):
         group_field2 = params.get("groupField2", ds.get("groupField2", ""))
         sub_method = params.get("subMethod", "auto")
         alpha = params.get("alpha", 0.05)
+        correction = params.get("correction", "none")
         known_value = params.get("knownValue")
 
         df = self.df
@@ -49,9 +50,14 @@ class HypothesisAnalyzer(BaseAnalyzer):
         charts = []
         all_stats = {}
 
-        for value_field in fields:
-            if value_field not in df.columns:
-                continue
+        # 取第一个有效字段进行分析（由 services.run_analysis 保证单字段调用）
+        value_field = None
+        for vf in fields:
+            if vf in df.columns:
+                value_field = vf
+                break
+        if value_field is None:
+            return {"text": "错误：未找到有效的分析字段", "tables": [], "charts": [], "stats": {}}
 
         # 提取分组数据
         groups_data = {}
@@ -64,7 +70,16 @@ class HypothesisAnalyzer(BaseAnalyzer):
             sub_method = self._auto_recommend(groups_data)
 
         text_lines.append(f"=== {self._method_label(sub_method)} ===\n")
-        text_lines.append(f"显著性水平 α = {alpha}\n")
+        # 多重比较校正
+        n_tests = len(fields) * max(1, len(groups_data) - 1) if groups_data else len(fields)
+        if correction == "bonferroni" and n_tests > 1:
+            alpha_orig = alpha
+            alpha = min(alpha / n_tests, 1.0)
+            text_lines.append(f"显著性水平 α = {alpha_orig} → Bonferroni校正: α' = {alpha:.6f} ({n_tests} 次比较)\n")
+        elif correction == "fdr" and n_tests > 1:
+            text_lines.append(f"显著性水平 α = {alpha} → 使用 FDR (BH) 校正 ({n_tests} 次比较)\n")
+        else:
+            text_lines.append(f"显著性水平 α = {alpha}\n")
 
         # 正态性检验
         if groups_data:
@@ -226,8 +241,24 @@ class HypothesisAnalyzer(BaseAnalyzer):
             for idx, row in anova_table.iterrows():
                 rows.append([str(idx)] + [f"{v:.4f}" if not pd.isna(v) else "NaN" for v in row.values])
 
+            # 从 ANOVA 表中提取各因素的 F 值和 p 值
+            two_way_stats = {"r_squared": model.rsquared, "r_squared_adj": model.rsquared_adj}
+            try:
+                col_names = list(anova_table.columns)
+                f_col = next((i for i, c in enumerate(col_names) if 'F' in str(c).upper()), -1)
+                p_col = next((i for i, c in enumerate(col_names) if 'PR(>F)' in str(c).upper() or 'P' in str(c).upper()), -1)
+                if f_col >= 0 and p_col >= 0:
+                    for idx, row in anova_table.iterrows():
+                        src_key = str(idx).replace('C(', '').replace('Q(', '').replace("'", '').replace('"', '').replace(')', '').replace(':', '_x_').replace(' ', '_').lower()
+                        f_val = row.iloc[f_col] if not pd.isna(row.iloc[f_col]) else None
+                        p_val = row.iloc[p_col] if not pd.isna(row.iloc[p_col]) else None
+                        if f_val is not None and p_val is not None:
+                            two_way_stats[f"{src_key}_F"] = round(float(f_val), 4)
+                            two_way_stats[f"{src_key}_p"] = round(float(p_val), 6)
+            except Exception:
+                pass  # 提取失败不影响主流程
             return {"text": text, "tables": [{"title": "双因素 ANOVA", "headers": rows[0], "rows": rows[1:]}],
-                    "stats": {"r_squared": model.rsquared, "r_squared_adj": model.rsquared_adj}}
+                    "stats": two_way_stats}
         except Exception as e:
             return {"text": f"双因素 ANOVA 执行失败: {str(e)[:200]}", "stats": {}}
 
