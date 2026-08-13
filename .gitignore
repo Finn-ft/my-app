@@ -14,6 +14,7 @@ __pycache__/
 .claude/skills/data-analysis/web/history/
 .claude/skills/data-analysis/web/uploads/
 a-quant/models/kline_cache/
+a-quant/models/recommend_history.json
 data-analysis-tool/ngrok.exe
 
 # 凭据与探索脚本（含硬编码密码/会话令牌）
