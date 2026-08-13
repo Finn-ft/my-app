@@ -17,7 +17,10 @@ logger = logging.getLogger(__name__)
 
 MODELS_DIR = Path(__file__).parent.parent / "models"
 
-DEFAULT_WEIGHTS = {"momentum": 0.25, "value": 0.20, "quality": 0.15, "sentiment": 0.20, "technical": 0.20}
+DEFAULT_WEIGHTS = {
+    "momentum": 0.18, "value": 0.14, "quality": 0.10, "sentiment": 0.12,
+    "technical": 0.16, "volatility": 0.10, "fund_flow": 0.12, "turnover": 0.08,
+}
 
 
 class LearningEngine:
@@ -33,11 +36,22 @@ class LearningEngine:
     # ── 模型持久化 ──
 
     def load_model(self):
-        """加载当前模型参数。无历史则返回默认值。"""
+        """加载当前模型参数。无历史则返回默认值，旧模型自动补齐新因子并归一化。"""
         if self.model_path.exists():
             try:
                 with open(self.model_path, "r", encoding="utf-8") as f:
-                    return json.load(f)
+                    model = json.load(f)
+                # 补齐升级后新增的因子，并归一化到和为1
+                weights = model.get("weights", {})
+                for k in DEFAULT_WEIGHTS:
+                    if k not in weights:
+                        weights[k] = DEFAULT_WEIGHTS[k]
+                total = sum(weights.values())
+                if total > 0:
+                    for k in weights:
+                        weights[k] = round(weights[k] / total, 4)
+                model["weights"] = weights
+                return model
             except Exception:
                 pass
         return {
@@ -167,9 +181,13 @@ class LearningEngine:
             logger.info("评估数据不足（<3条），保持当前权重")
             return self.model["weights"]
 
-        recent_hit_rates = [h.get("hit_rate", 0) for h in recent[-10:]]
-        avg_hit = np.mean(recent_hit_rates)
-        logger.info("近期(%d条)平均命中率: %.1f%%", len(recent_hit_rates), avg_hit * 100)
+        # 时间衰减加权命中率（越近的数据权重越高）
+        recent_window = recent[-10:]
+        n = len(recent_window)
+        decay_ws = [0.5 + 0.5 * (i + 1) / n for i in range(n)]
+        avg_hit = (sum(h.get("hit_rate", 0) * w for h, w in zip(recent_window, decay_ws))
+                   / sum(decay_ws)) if decay_ws else 0
+        logger.info("近期(%d条)衰减加权命中率: %.1f%%", n, avg_hit * 100)
 
         # 命中率 < 40% → 触发权重调整
         if avg_hit >= 0.4 and len(recent[-10:]) < 10:
@@ -218,13 +236,19 @@ class LearningEngine:
         return best_weights
 
     def _evaluate_weights(self, weights, history):
-        """用历史数据评估一组权重的效果。返回综合得分。"""
-        score = 0
-        for h in history:
+        """用历史数据评估一组权重（时间衰减：越近的数据权重越高）。"""
+        if not history:
+            return 0
+        total = 0.0
+        wsum = 0.0
+        n = len(history)
+        for i, h in enumerate(history):
             hit_rate = h.get("hit_rate", 0)
             avg_ret = h.get("avg_return", 0)
-            score += hit_rate * 0.7 + max(-0.1, min(0.1, avg_ret)) * 3
-        return score / len(history) if history else 0
+            decay = 0.5 + 0.5 * (i + 1) / n  # 0.5 线性递增到 1.0
+            total += (hit_rate * 0.7 + max(-0.1, min(0.1, avg_ret)) * 3) * decay
+            wsum += decay
+        return total / wsum if wsum else 0
 
     @staticmethod
     def _normalize(w):
@@ -233,14 +257,38 @@ class LearningEngine:
             for k in w:
                 w[k] /= total
 
+    @staticmethod
+    def _is_valid_date(s):
+        """校验日期字符串是否为合法 YYYY-MM-DD（零填充），过滤脏数据。"""
+        s = str(s)
+        if len(s) != 10:
+            return False
+        try:
+            datetime.strptime(s, "%Y-%m-%d")
+            return True
+        except (ValueError, TypeError):
+            return False
+
+    @staticmethod
+    def _recent_trading_dates(n=7):
+        """生成最近 n 个交易日的 MM-DD 日期列表（倒序返回）。"""
+        dates = []
+        d = datetime.now()
+        while len(dates) < n:
+            if d.weekday() < 5:  # 周一至周五
+                dates.append(d.strftime("%m-%d"))
+            d -= timedelta(days=1)
+        return list(reversed(dates))
+
     # ── 学习看板数据 ──
 
     def get_dashboard(self):
         """返回学习看板所需数据。无历史时返回演示数据。"""
-        evaluated = [h for h in self.history if h.get("evaluated")]
+        evaluated = [h for h in self.history if h.get("evaluated") and self._is_valid_date(h.get("date"))]
+        evaluated.sort(key=lambda h: h["date"])
         if not evaluated:
-            # 返回演示数据（让图表有内容可展示）
-            demo_dates = ["07-28","07-29","07-30","07-31","08-01","08-04","08-05"]
+            # 返回演示数据（日期动态生成最近交易日，避免过时）
+            demo_dates = self._recent_trading_dates(7)
             demo_hits = [0.5, 0.4, 0.6, 0.55, 0.5, 0.6, 0.55]
             demo_rets = [0.01, -0.005, 0.02, 0.015, 0.01, 0.02, 0.015]
             return {
@@ -251,8 +299,8 @@ class LearningEngine:
                     "cumulative_returns": [0.01, 0.005, 0.025, 0.04, 0.05, 0.07, 0.084]},
                 "versions": [],
             }
-        # 真实评估数据
-        dates = [h["date"] for h in evaluated]
+        # 真实评估数据（日期格式化为 MM-DD 短格式）
+        dates = [h["date"][5:] for h in evaluated]
         hit_rates = [h.get("hit_rate", 0) for h in evaluated]
         avg_returns = [h.get("avg_return", 0) for h in evaluated]
         cumulative = np.cumsum(avg_returns).tolist() if avg_returns else []

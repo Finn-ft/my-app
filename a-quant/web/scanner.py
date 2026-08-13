@@ -16,6 +16,10 @@ SIGNALS = [
     ("boll_squeeze", "布林带收口"),
     ("volume_breakout", "放量突破"),
     ("kdj_golden", "KDJ低位金叉"),
+    ("macd_divergence", "MACD底背离"),
+    ("new_high_breakout", "突破新高"),
+    ("volume_price_rise", "量价齐升"),
+    ("bias_rebound", "乖离率超跌反弹"),
 ]
 
 
@@ -30,8 +34,8 @@ class SignalScanner:
         total = len(codes)
         if progress_callback:
             progress_callback(0, total)
-        # 并发获取 K 线（10 线程）
-        klines = df.fetch_klines_concurrent(codes, days=120, max_workers=10)
+        # 并发获取 K 线（16 线程）
+        klines = df.fetch_klines_concurrent(codes, days=120, max_workers=16)
         if progress_callback:
             progress_callback(total // 2, total)
         # 本地计算信号
@@ -84,6 +88,26 @@ class SignalScanner:
         try:
             if self._check_kdj_golden(high, low, close):
                 signals.append("kdj_golden")
+        except Exception:
+            pass
+        try:
+            if self._check_macd_divergence(close):
+                signals.append("macd_divergence")
+        except Exception:
+            pass
+        try:
+            if self._check_new_high_breakout(close):
+                signals.append("new_high_breakout")
+        except Exception:
+            pass
+        try:
+            if self._check_volume_price_rise(close, volume):
+                signals.append("volume_price_rise")
+        except Exception:
+            pass
+        try:
+            if self._check_bias_rebound(close):
+                signals.append("bias_rebound")
         except Exception:
             pass
         return signals
@@ -161,6 +185,58 @@ class SignalScanner:
         for i in range(-2, 1):
             idx = i
             if k[idx] > d[idx] and k[idx - 1] < d[idx - 1] and k[idx] < 30:
+                return True
+        return False
+
+    def _check_macd_divergence(self, close):
+        """MACD底背离：股价创40日新低，但DIF未创新低（看涨）。"""
+        if len(close) < 40:
+            return False
+        ema12 = self._ema(close, 12)
+        ema26 = self._ema(close, 26)
+        dif = ema12 - ema26
+        cur_low = close[-1]
+        hist_low = np.min(close[-40:-1])
+        if cur_low >= hist_low:
+            return False
+        # 股价创新低，但 DIF 当前值高于前40天 DIF 低点
+        prev_dif_low = np.min(dif[-40:-1])
+        return dif[-1] > prev_dif_low
+
+    def _check_new_high_breakout(self, close):
+        """突破新高：收盘价突破60日最高价。"""
+        if len(close) < 61:
+            return False
+        hist_high = np.max(close[-61:-1])
+        return close[-1] > hist_high
+
+    def _check_volume_price_rise(self, close, volume):
+        """量价齐升：连续3日收盘价上涨且成交量递增。"""
+        if len(close) < 4 or len(volume) < 4:
+            return False
+        c = close[-4:]
+        v = volume[-4:]
+        price_rising = c[1] > c[0] and c[2] > c[1] and c[3] > c[2]
+        vol_rising = v[1] > v[0] and v[2] > v[1] and v[3] > v[2]
+        return price_rising and vol_rising
+
+    def _check_bias_rebound(self, close):
+        """乖离率超跌反弹：BIAS(20)近期曾低于-8%后回升。"""
+        if len(close) < 22:
+            return False
+        ma20 = np.mean(close[-21:])
+        if ma20 == 0:
+            return False
+        cur_bias = (close[-1] - ma20) / ma20 * 100
+        if cur_bias >= 0:
+            return False
+        # 最近3天内曾深度超跌（<-8%），当前已回升
+        for i in range(-3, 0):
+            ma = np.mean(close[i - 21:i])
+            if ma == 0:
+                continue
+            bias = (close[i] - ma) / ma * 100
+            if bias < -8 and cur_bias > bias:
                 return True
         return False
 

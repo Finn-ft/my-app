@@ -1,15 +1,18 @@
 {
   "weights": {
-    "momentum": 0.25,
-    "value": 0.2,
-    "quality": 0.15,
-    "sentiment": 0.2,
-    "technical": 0.2
+    "momentum": 0.18,
+    "value": 0.14,
+    "quality": 0.10,
+    "sentiment": 0.12,
+    "technical": 0.16,
+    "volatility": 0.10,
+    "fund_flow": 0.12,
+    "turnover": 0.08
   },
   "signal_bonus": 8,
   "window_days": 60,
-  "version": 1,
-  "created": "2026-08-05 16:50",
+  "version": 2,
+  "created": "2026-08-13 11:35",
   "performance": {
     "hit_rate": 0.52,
     "avg_return": 0.012,
